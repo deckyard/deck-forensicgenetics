@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 /**
  * Reporting a single-source match: allowances for the finite size of the
@@ -763,7 +763,10 @@ func locusLog10(
 func quantileOf(sorted as list of float, q as float) {
     def m as int init len($sorted);
     def rank as int init decimal.toInt(
-        decimal.round(decimal.mul(decimal.from($q), $m), 0, "ceiling"));
+        decimal.roundWith(
+            decimal.mul(decimal.from($q), $m),
+            0,
+            decimal.RoundOptions{mode: "ceiling"}));
     if ($rank < 1) {
         $rank = 1;
     }

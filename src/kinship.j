@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 /**
  * Pairwise kinship likelihood ratios and trio paternity.
@@ -351,7 +351,10 @@ export func mutationProbability(
     # math.round throws once the count leaves the int range; as a float, a
     # count past 2^53 is still exact enough that decay^(k-1) is 0.
     def delta as decimal.Decimal init decimal.abs(decimal.sub($source, $target));
-    def steps as float init decimal.toFloat(decimal.round($delta, 0, "half-up"));
+    def steps as float init decimal.toFloat(decimal.roundWith(
+        $delta,
+        0,
+        decimal.RoundOptions{mode: "half-up"}));
     if ($steps < 1.0) {
         $steps = 1.0;
     }
