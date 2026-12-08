@@ -159,7 +159,10 @@ func fail(msg as string) {
  * @throws {Error} kind "search" if `minLoci` is below 1 or `maxMismatches`
  *   is negative
  */
-export func searchOptions(minLoci as int, maxMismatches as int, allowDropout as bool) {
+export func searchOptions(
+    minLoci as int,
+    maxMismatches as int,
+    allowDropout as bool) as SearchOptions {
     if ($minLoci < 1) {
         fail("minLoci must be at least 1");
     }
@@ -193,7 +196,7 @@ func checkOptions(opts as SearchOptions) {
  * @return {int} 0, 1 or 2
  * @throws {Error} kind "search" if the genotypes are at different loci
  */
-export func allelesShared(ga as forensics.Genotype, gb as forensics.Genotype) {
+export func allelesShared(ga as forensics.Genotype, gb as forensics.Genotype) as int {
     if ($ga.locus != $gb.locus) {
         fail("cannot compare a genotype at '" + $ga.locus + "' with one at '" + $gb.locus + "'");
     }
@@ -244,7 +247,7 @@ func dropoutConsistent(q as forensics.Genotype, c as forensics.Genotype) {
 export func compareProfiles(
     query as forensics.Profile,
     candidate as forensics.Profile,
-    opts as SearchOptions) {
+    opts as SearchOptions) as Comparison {
     checkOptions($opts);
     if (len($query.loci) == 0) {
         fail("query profile '" + $query.id + "' has no genotypes");
@@ -361,7 +364,7 @@ func padded(x as int, width as int) {
 export func search(
     query as forensics.Profile,
     database as list of forensics.Profile,
-    opts as SearchOptions) {
+    opts as SearchOptions) as list of Comparison {
     checkOptions($opts);
     if (len($query.loci) == 0) {
         fail("query profile '" + $query.id + "' has no genotypes");
@@ -401,7 +404,7 @@ export func search(
  * @param results {list of Comparison} a `search` result
  * @return {list of Comparison} the candidates with verdict "exact" or "partial"
  */
-export func hits(results as list of Comparison) {
+export func hits(results as list of Comparison) as list of Comparison {
     def out as list of Comparison init [];
     for (def i in 0..len($results)) {
         if ($results[$i].verdict == VERDICT_EXACT or $results[$i].verdict == VERDICT_PARTIAL) {
@@ -514,7 +517,7 @@ export func familialSearch(
     database as list of forensics.Profile,
     rel as kinship.Relationship,
     fdb as forensics.FrequencyDb,
-    minLoci as int) {
+    minLoci as int) as list of FamilialHit {
     if ($minLoci < 1) {
         fail("minLoci must be at least 1");
     }

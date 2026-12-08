@@ -203,7 +203,7 @@ func timesLR(
  * @throws {Error} kind "kinship" if a coefficient is outside [0, 1] or the
  *   three do not sum to 1
  */
-export func relationship(name as string, k0 as float, k1 as float, k2 as float) {
+export func relationship(name as string, k0 as float, k1 as float, k2 as float) as Relationship {
     for (def k in [$k0, $k1, $k2]) {
         if ($k < 0.0 or $k > 1.0) {
             fail("relationship '" + $name + "': IBD coefficients must be in [0, 1]");
@@ -225,7 +225,7 @@ export func relationship(name as string, k0 as float, k1 as float, k2 as float) 
  * @param allele {string} the allele label
  * @return {float} the transmission probability
  */
-export func transmissionProbability(g as forensics.Genotype, allele as string) {
+export func transmissionProbability(g as forensics.Genotype, allele as string) as float {
     def n as float init 0.0;
     if ($g.a == $allele) {
         $n = $n + 1.0;
@@ -243,7 +243,7 @@ export func transmissionProbability(g as forensics.Genotype, allele as string) {
  * @return {MutationModel} the model
  * @throws {Error} kind "kinship" on an out-of-range rate or decay
  */
-export func mutationModel(rate as float, decay as float) {
+export func mutationModel(rate as float, decay as float) as MutationModel {
     if ($rate < 0.0 or $rate >= 1.0) {
         fail("mutation rate must be in [0, 1)");
     }
@@ -261,7 +261,7 @@ export func mutationModel(rate as float, decay as float) {
  * @return {MutationModel} the updated copy
  * @throws {Error} kind "kinship" on an out-of-range rate
  */
-export func withLocusRate(model as MutationModel, locus as string, rate as float) {
+export func withLocusRate(model as MutationModel, locus as string, rate as float) as MutationModel {
     if ($rate < 0.0 or $rate >= 1.0) {
         fail("mutation rate must be in [0, 1)");
     }
@@ -334,7 +334,7 @@ export func mutationProbability(
     model as MutationModel,
     locus as string,
     source as string,
-    target as string) {
+    target as string) as float {
     def rate as float init rateFor($model, $locus);
     if ($source == $target) {
         return 1.0 - $rate;
@@ -539,7 +539,7 @@ export func jointGenotypeProbability(
     db as forensics.FrequencyDb,
     ga as forensics.Genotype,
     gb as forensics.Genotype,
-    rel as Relationship) {
+    rel as Relationship) as float {
     checkPair($ga, $gb);
     checkRelationship($rel);
     return productJoint(productTerms(pairFreqs($db, $ga, $gb), $ga, $gb), $rel);
@@ -561,7 +561,7 @@ export func kinshipLRAt(
     ga as forensics.Genotype,
     gb as forensics.Genotype,
     rel as Relationship,
-    alt as Relationship) {
+    alt as Relationship) as float {
     checkPair($ga, $gb);
     checkRelationship($alt);
     checkRelationship($rel);
@@ -631,7 +631,10 @@ func requireCovered(db as forensics.FrequencyDb, loci as list of string, who as 
  * @param b {Profile} the other
  * @return {list of string} the shared locus names
  */
-export func pairLoci(db as forensics.FrequencyDb, a as forensics.Profile, b as forensics.Profile) {
+export func pairLoci(
+    db as forensics.FrequencyDb,
+    a as forensics.Profile,
+    b as forensics.Profile) as list of string {
     return sharedLoci($db, $a, $b);
 }
 
@@ -655,7 +658,7 @@ export func kinshipLR(
     a as forensics.Profile,
     b as forensics.Profile,
     rel as Relationship,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     return kinshipLRAgainst($a, $b, $rel, UNRELATED, $db);
 }
 
@@ -678,7 +681,7 @@ export func kinshipLRAgainst(
     b as forensics.Profile,
     rel as Relationship,
     alt as Relationship,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     def loci as list of string init commonLoci($a, $b);
     if (len($loci) == 0) {
         fail("profiles '" + $a.id + "' and '" + $b.id + "' share no locus");
@@ -712,7 +715,7 @@ export func log10KinshipLR(
     a as forensics.Profile,
     b as forensics.Profile,
     rel as Relationship,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     return log10KinshipLRAgainstTheta($a, $b, $rel, UNRELATED, $db, 0.0);
 }
 
@@ -732,7 +735,7 @@ export func log10KinshipLRAgainst(
     b as forensics.Profile,
     rel as Relationship,
     alt as Relationship,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     return log10KinshipLRAgainstTheta($a, $b, $rel, $alt, $db, 0.0);
 }
 
@@ -857,7 +860,7 @@ export func jointGenotypeProbabilityTheta(
     ga as forensics.Genotype,
     gb as forensics.Genotype,
     rel as Relationship,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($theta == 0.0) {
         return jointGenotypeProbability($db, $ga, $gb, $rel);
@@ -888,7 +891,7 @@ export func kinshipLRAtTheta(
     gb as forensics.Genotype,
     rel as Relationship,
     alt as Relationship,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($theta == 0.0) {
         return kinshipLRAt($db, $ga, $gb, $rel, $alt);
@@ -923,7 +926,7 @@ export func kinshipLRTheta(
     b as forensics.Profile,
     rel as Relationship,
     db as forensics.FrequencyDb,
-    theta as float) {
+    theta as float) as float {
     return kinshipLRAgainstTheta($a, $b, $rel, UNRELATED, $db, $theta);
 }
 
@@ -949,7 +952,7 @@ export func kinshipLRAgainstTheta(
     rel as Relationship,
     alt as Relationship,
     db as forensics.FrequencyDb,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($theta == 0.0) {
         return kinshipLRAgainst($a, $b, $rel, $alt, $db);
@@ -988,7 +991,7 @@ export func log10KinshipLRTheta(
     b as forensics.Profile,
     rel as Relationship,
     db as forensics.FrequencyDb,
-    theta as float) {
+    theta as float) as float {
     return log10KinshipLRAgainstTheta($a, $b, $rel, UNRELATED, $db, $theta);
 }
 
@@ -1012,7 +1015,7 @@ export func log10KinshipLRAgainstTheta(
     rel as Relationship,
     alt as Relationship,
     db as forensics.FrequencyDb,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init commonLoci($a, $b);
     if (len($loci) == 0) {
@@ -1076,7 +1079,7 @@ export func paternityIndexAt(
     mother as forensics.Genotype,
     child as forensics.Genotype,
     father as forensics.Genotype,
-    model as MutationModel) {
+    model as MutationModel) as float {
     if ($mother.locus != $child.locus or $child.locus != $father.locus) {
         fail("the mother, child and alleged father genotypes must be at one locus");
     }
@@ -1107,7 +1110,7 @@ export func trioLoci(
     db as forensics.FrequencyDb,
     mother as forensics.Profile,
     child as forensics.Profile,
-    father as forensics.Profile) {
+    father as forensics.Profile) as list of string {
     def out as list of string init [];
     for (def locus in commonTrioLoci($mother, $child, $father)) {
         if (maps.has($db.loci, $locus)) {
@@ -1169,7 +1172,7 @@ export func paternityIndex(
     mother as forensics.Profile,
     child as forensics.Profile,
     allegedFather as forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     return paternityIndexWith($mother, $child, $allegedFather, $db, DEFAULT_MUTATION);
 }
 
@@ -1191,7 +1194,7 @@ export func paternityIndexWith(
     child as forensics.Profile,
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
-    model as MutationModel) {
+    model as MutationModel) as float {
     def loci as list of string init coveredTrioLoci($db, $mother, $child, $allegedFather);
     def out as float init 1.0;
     for (def locus in $loci) {
@@ -1266,7 +1269,7 @@ export func paternityIndexAtTheta(
     child as forensics.Genotype,
     father as forensics.Genotype,
     model as MutationModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($theta == 0.0) {
         return paternityIndexAt($db, $mother, $child, $father, $model);
@@ -1295,7 +1298,7 @@ export func paternityIndexTheta(
     child as forensics.Profile,
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
-    theta as float) {
+    theta as float) as float {
     return paternityIndexWithTheta($mother, $child, $allegedFather, $db, DEFAULT_MUTATION, $theta);
 }
 
@@ -1320,7 +1323,7 @@ export func paternityIndexWithTheta(
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
     model as MutationModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($theta == 0.0) {
         return paternityIndexWith($mother, $child, $allegedFather, $db, $model);
@@ -1376,7 +1379,7 @@ export func duoPaternityIndexAt(
     child as forensics.Genotype,
     father as forensics.Genotype,
     model as MutationModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($child.locus != $father.locus) {
         fail("the child and alleged father genotypes must be at one locus");
@@ -1420,7 +1423,7 @@ export func duoPaternityIndex(
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
     model as MutationModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init commonLoci($child, $allegedFather);
     if (len($loci) == 0) {
@@ -1460,7 +1463,7 @@ export func inconsistentLoci(
     mother as forensics.Profile,
     child as forensics.Profile,
     allegedFather as forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as list of string {
     def out as list of string init [];
     for (def locus in coveredTrioLoci($db, $mother, $child, $allegedFather)) {
         def pi as float init paternityIndexAt(
@@ -1485,7 +1488,7 @@ export func inconsistentLoci(
  *   1e16 rounds to 1.0
  * @throws {Error} kind "kinship" on a negative CPI
  */
-export func probabilityOfPaternity(cpi as float) {
+export func probabilityOfPaternity(cpi as float) as float {
     return probabilityOfPaternityPrior($cpi, 0.5);
 }
 
@@ -1497,7 +1500,7 @@ export func probabilityOfPaternity(cpi as float) {
  * @return {float} the posterior probability of paternity
  * @throws {Error} kind "kinship" on a negative CPI or a prior outside (0, 1)
  */
-export func probabilityOfPaternityPrior(cpi as float, prior as float) {
+export func probabilityOfPaternityPrior(cpi as float, prior as float) as float {
     if ($cpi < 0.0) {
         fail("a combined paternity index cannot be negative");
     }

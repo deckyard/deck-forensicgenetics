@@ -281,7 +281,7 @@ func spec(model as string, rate as float, range as float, rate2 as float) {
  * @return {MutationSpec} the model
  * @throws {Error} kind "mutation" on an out-of-range rate
  */
-export func equalModel(rate as float) {
+export func equalModel(rate as float) as MutationSpec {
     checkRate($rate, "mutation rate");
     return spec(MODEL_EQUAL, $rate, 1.0, 0.0);
 }
@@ -295,7 +295,7 @@ export func equalModel(rate as float) {
  * @return {MutationSpec} the model
  * @throws {Error} kind "mutation" on an out-of-range rate
  */
-export func proportionalModel(rate as float) {
+export func proportionalModel(rate as float) as MutationSpec {
     checkRate($rate, "mutation rate");
     return spec(MODEL_PROPORTIONAL, $rate, 1.0, 0.0);
 }
@@ -311,7 +311,7 @@ export func proportionalModel(rate as float) {
  * @return {MutationSpec} the model
  * @throws {Error} kind "mutation" on an out-of-range rate or range
  */
-export func stepwiseModel(rate as float, range as float) {
+export func stepwiseModel(rate as float, range as float) as MutationSpec {
     return extendedStepwiseModel($rate, $range, 0.0);
 }
 
@@ -328,7 +328,7 @@ export func stepwiseModel(rate as float, range as float) {
  * @throws {Error} kind "mutation" on an out-of-range rate, range or rate2, or
  *   if `rate + rate2` exceeds 1
  */
-export func extendedStepwiseModel(rate as float, range as float, rate2 as float) {
+export func extendedStepwiseModel(rate as float, range as float, rate2 as float) as MutationSpec {
     checkRate($rate, "mutation rate");
     checkRate($rate2, "microvariant mutation rate");
     if ($range <= 0.0) {
@@ -351,7 +351,7 @@ export func extendedStepwiseModel(rate as float, range as float, rate2 as float)
  * @param model {MutationSpec} the model to transform
  * @return {MutationSpec} the stationary copy
  */
-export func stationaryModel(model as MutationSpec) {
+export func stationaryModel(model as MutationSpec) as MutationSpec {
     def out as MutationSpec init $model;
     $out.stationary = true;
     return $out;
@@ -367,7 +367,7 @@ export func stationaryModel(model as MutationSpec) {
  * @throws {Error} kind "mutation" on an out-of-range rate, or a Stepwise rate
  *   that with `rate2` exceeds 1
  */
-export func withLocusRate(model as MutationSpec, locus as string, rate as float) {
+export func withLocusRate(model as MutationSpec, locus as string, rate as float) as MutationSpec {
     checkRate($rate, "mutation rate");
     if ($rate + $model.rate2 > 1.0) {
         fail("locus '" + $locus + "': mutation rate plus microvariant rate must be at most 1");
@@ -386,7 +386,7 @@ export func withLocusRate(model as MutationSpec, locus as string, rate as float)
  * @throws {Error} kind "mutation" on an out-of-range rate, or a Stepwise rate
  *   that with `rate2` exceeds 1
  */
-export func withLocusRates(model as MutationSpec, rates as map of string to float) {
+export func withLocusRates(model as MutationSpec, rates as map of string to float) as MutationSpec {
     def out as MutationSpec init $model;
     for (def locus in $rates) {
         def rate as float init $rates[$locus];
@@ -427,7 +427,7 @@ export func locusAlleles(
     db as forensics.FrequencyDb,
     locus as string,
     typed as list of string,
-    silent as float) {
+    silent as float) as LocusAlleles {
     checkSilent($silent);
     if (not forensics.hasLocus($db, $locus)) {
         fail("frequency database '" + $db.name + "' does not cover locus '" + $locus + "'");
@@ -501,7 +501,7 @@ func identityRows(n as int) {
  *   detectable alleles, or a PM transformation that does not exist or has no
  *   unique stationary distribution
  */
-export func mutationMatrix(model as MutationSpec, alleles as LocusAlleles) {
+export func mutationMatrix(model as MutationSpec, alleles as LocusAlleles) as MutationMatrix {
     def n as int init len($alleles.alleles);
     def nd as int init detectableCount($alleles.alleles);
     def rate as float init rateAt($model, $alleles.locus);
@@ -947,7 +947,10 @@ func indexOfAllele(alleles as list of string) {
  * @return {float} the transition probability
  * @throws {Error} kind "mutation" if either allele is not in the matrix
  */
-export func transitionProbability(m as MutationMatrix, source as string, target as string) {
+export func transitionProbability(
+    m as MutationMatrix,
+    source as string,
+    target as string) as float {
     def idx as map of string to int init indexOfAllele($m.alleles);
     for (def a in [$source, $target]) {
         if (not maps.has($idx, $a)) {
@@ -971,7 +974,7 @@ func requireSameAlleles(m as MutationMatrix, alleles as LocusAlleles) {
  * @return {float} the expected rate
  * @throws {Error} kind "mutation" if the two list different alleles
  */
-export func overallRate(m as MutationMatrix, alleles as LocusAlleles) {
+export func overallRate(m as MutationMatrix, alleles as LocusAlleles) as float {
     requireSameAlleles($m, $alleles);
     def out as float init 0.0;
     for (def i in 0..len($m.rows)) {
@@ -988,7 +991,7 @@ export func overallRate(m as MutationMatrix, alleles as LocusAlleles) {
  * @return {bool} true when one generation of mutation keeps the frequencies
  * @throws {Error} kind "mutation" if the two list different alleles
  */
-export func isStationary(m as MutationMatrix, alleles as LocusAlleles) {
+export func isStationary(m as MutationMatrix, alleles as LocusAlleles) as bool {
     requireSameAlleles($m, $alleles);
     def n as int init len($m.rows);
     for (def j in 0..$n) {
@@ -1012,7 +1015,7 @@ export func isStationary(m as MutationMatrix, alleles as LocusAlleles) {
  * @param maternal {MutationSpec} the model for a mother's transmissions
  * @return {ParentageModel} the model
  */
-export func parentageModel(paternal as MutationSpec, maternal as MutationSpec) {
+export func parentageModel(paternal as MutationSpec, maternal as MutationSpec) as ParentageModel {
     return ParentageModel{paternal: $paternal, maternal: $maternal, silent: {}};
 }
 
@@ -1024,7 +1027,10 @@ export func parentageModel(paternal as MutationSpec, maternal as MutationSpec) {
  * @return {ParentageModel} the updated copy
  * @throws {Error} kind "mutation" on an out-of-range frequency
  */
-export func withSilentFrequency(model as ParentageModel, locus as string, q as float) {
+export func withSilentFrequency(
+    model as ParentageModel,
+    locus as string,
+    q as float) as ParentageModel {
     checkSilent($q);
     def out as ParentageModel init $model;
     $out.silent[$locus] = $q;
@@ -1179,7 +1185,7 @@ export func paternityIndexAt(
     child as forensics.Genotype,
     father as forensics.Genotype,
     model as ParentageModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($mother.locus != $child.locus or $child.locus != $father.locus) {
         fail("the mother, child and alleged father genotypes must be at one locus");
@@ -1286,7 +1292,7 @@ export func paternityIndex(
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
     model as ParentageModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init coveredLoci($db, [$mother, $allegedFather, $child]);
     def out as float init 1.0;
@@ -1334,7 +1340,7 @@ export func duoPaternityIndexAt(
     child as forensics.Genotype,
     father as forensics.Genotype,
     model as ParentageModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     if ($child.locus != $father.locus) {
         fail("the child and alleged father genotypes must be at one locus");
@@ -1397,7 +1403,7 @@ export func duoPaternityIndex(
     allegedFather as forensics.Profile,
     db as forensics.FrequencyDb,
     model as ParentageModel,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init coveredLoci($db, [$allegedFather, $child]);
     def out as float init 1.0;
@@ -1511,7 +1517,7 @@ export func kinshipLRAt(
     rel as kinship.Relationship,
     alt as kinship.Relationship,
     silent as float,
-    theta as float) {
+    theta as float) as float {
     checkSilent($silent);
     checkTheta($theta);
     requireNotSilent([$ga, $gb]);
@@ -1561,7 +1567,7 @@ export func kinshipLR(
     alt as kinship.Relationship,
     db as forensics.FrequencyDb,
     silent as map of string to float,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init coveredLoci($db, [$b, $a]);
     def out as float init 1.0;
@@ -1605,7 +1611,7 @@ export func log10KinshipLR(
     alt as kinship.Relationship,
     db as forensics.FrequencyDb,
     silent as map of string to float,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def loci as list of string init coveredLoci($db, [$b, $a]);
     def out as float init 0.0;
@@ -1657,7 +1663,7 @@ func count(
  * them (`VWA` -> `vWA`, `SE33 (ACTBP2)` -> `SE33`); "none reported" is 0.
  * @return {list of MutationCount} one entry per locus, in the published order
  */
-export func aabb2003Counts() {
+export func aabb2003Counts() as list of MutationCount {
     return [
         count("CSF1PO", [95, 304307], [982, 643118], 410, [1487, 947425]),
         count("FGA", [205, 408230], [2210, 692776], 710, [3125, 1101006]),
@@ -1689,7 +1695,7 @@ export func aabb2003Counts() {
  * @return {map of string to float} locus -> rate per meiosis
  * @throws {Error} kind "mutation" on any other `which`
  */
-export func aabb2003Rates(which as string) {
+export func aabb2003Rates(which as string) as map of string to float {
     if ($which != "total" and $which != "paternal" and $which != "maternal") {
         fail("rates are 'total', 'paternal' or 'maternal', not '" + $which + "'");
     }
@@ -1713,10 +1719,12 @@ export func aabb2003Rates(which as string) {
  * for `kinship.paternityIndexWith` and the other `kinship.j` functions.
  * @param model {MutationModel} the kinship.j model to copy
  * @param rates {map of string to float} locus -> mutation rate
- * @return {MutationModel} the updated copy
+ * @return {kinship.MutationModel} the updated copy
  * @throws {Error} kind "kinship" on an out-of-range rate
  */
-export func kinshipModelWithRates(model as kinship.MutationModel, rates as map of string to float) {
+export func kinshipModelWithRates(
+    model as kinship.MutationModel,
+    rates as map of string to float) as kinship.MutationModel {
     def out as kinship.MutationModel init $model;
     for (def locus in $rates) {
         $out = kinship.withLocusRate($out, $locus, $rates[$locus]);

@@ -216,7 +216,7 @@ export func hypothesis(
     known as list of forensics.Profile,
     knownDropout as list of float,
     unknowns as int,
-    unknownDropout as float) {
+    unknownDropout as float) as Hypothesis {
     def h as Hypothesis init Hypothesis{
         name: $name,
         known: $known,
@@ -240,7 +240,7 @@ export func hypothesis(
  * @throws {Error} kind "mixture" if one id carries different genotypes in the
  *   two hypotheses
  */
-export func conditioningProfiles(hp as Hypothesis, hd as Hypothesis) {
+export func conditioningProfiles(hp as Hypothesis, hd as Hypothesis) as list of forensics.Profile {
     def out as list of forensics.Profile init [];
     def at as map of string to int init {};
     for (def i in 0..len($hp.known)) {
@@ -271,7 +271,7 @@ export func conditioningProfiles(hp as Hypothesis, hd as Hypothesis) {
  * @return {int} `ceil(max alleles at a locus / 2)`
  * @throws {Error} kind "mixture" on a mixture with no loci
  */
-export func minimumContributors(m as forensics.Mixture) {
+export func minimumContributors(m as forensics.Mixture) as int {
     if (len($m.loci) == 0) {
         fail("mixture '" + $m.id + "' has no loci");
     }
@@ -295,7 +295,7 @@ export func minimumContributors(m as forensics.Mixture) {
  * @return {forensics.Mixture} the restricted mixture
  * @throws {Error} kind "mixture" if the mixture has no such locus
  */
-export func restrictMixture(m as forensics.Mixture, keep as list of string) {
+export func restrictMixture(m as forensics.Mixture, keep as list of string) as forensics.Mixture {
     def out as forensics.Mixture init forensics.Mixture{id: $m.id, loci: {}};
     for (def locus in $keep) {
         if (not maps.has($m.loci, $locus)) {
@@ -684,7 +684,7 @@ export func evidenceProbability(
     h as Hypothesis,
     typed as list of forensics.Profile,
     dropIn as float,
-    theta as float) {
+    theta as float) as float {
     checkHypothesis($h);
     checkDropIn($dropIn);
     checkTheta($theta);
@@ -712,7 +712,7 @@ export func locusLR(
     hp as Hypothesis,
     hd as Hypothesis,
     dropIn as float,
-    theta as float) {
+    theta as float) as float {
     def typed as list of forensics.Profile init conditioningProfiles($hp, $hd);
     def den as float init evidenceProbability($fdb, $m, $locus, $hd, $typed, $dropIn, $theta);
     checkDefence($locus, $hd, $den);
@@ -741,7 +741,7 @@ export func locusLRs(
     hp as Hypothesis,
     hd as Hypothesis,
     dropIn as float,
-    theta as float) {
+    theta as float) as map of string to float {
     if (len($m.loci) == 0) {
         fail("mixture '" + $m.id + "' has no loci");
     }
@@ -796,7 +796,7 @@ export func mixtureLR(
     hp as Hypothesis,
     hd as Hypothesis,
     dropIn as float,
-    theta as float) {
+    theta as float) as float {
     def per as map of string to float init locusLRs($fdb, $m, $hp, $hd, $dropIn, $theta);
     def out as float init 1.0;
     for (def locus in $per) {
@@ -829,7 +829,7 @@ export func log10MixtureLR(
     hp as Hypothesis,
     hd as Hypothesis,
     dropIn as float,
-    theta as float) {
+    theta as float) as float {
     def per as map of string to float init locusLRs($fdb, $m, $hp, $hd, $dropIn, $theta);
     def out as float init 0.0;
     for (def locus in $per) {

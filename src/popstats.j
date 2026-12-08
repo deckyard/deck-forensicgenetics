@@ -260,7 +260,7 @@ func duoFromSums(s as Sums) {
  * @throws {Error} kind "popstats" if the table has no such locus, or its
  *   frequencies sum below `MIN_FREQUENCY_SUM`
  */
-export func expectedHeterozygosity(fdb as forensics.FrequencyDb, locus as string) {
+export func expectedHeterozygosity(fdb as forensics.FrequencyDb, locus as string) as float {
     return 1.0 - sumsAt($fdb, $locus).s2;
 }
 
@@ -277,7 +277,7 @@ export func expectedHeterozygosity(fdb as forensics.FrequencyDb, locus as string
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`, or if the locus
  *   has no sample size (`n == 0`)
  */
-export func unbiasedHeterozygosity(fdb as forensics.FrequencyDb, locus as string) {
+export func unbiasedHeterozygosity(fdb as forensics.FrequencyDb, locus as string) as float {
     def lf as forensics.LocusFrequencies init locusFrequencies($fdb, $locus);
     if ($lf.n <= 0) {
         fail("locus '" + $locus + "' has no sample size, so the small-sample " +
@@ -299,7 +299,7 @@ export func unbiasedHeterozygosity(fdb as forensics.FrequencyDb, locus as string
  * @return {float} the match probability, in (0, 1]
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func matchProbability(fdb as forensics.FrequencyDb, locus as string) {
+export func matchProbability(fdb as forensics.FrequencyDb, locus as string) as float {
     return matchFromSums(sumsAt($fdb, $locus));
 }
 
@@ -311,7 +311,7 @@ export func matchProbability(fdb as forensics.FrequencyDb, locus as string) {
  * @return {float} the power of discrimination, in [0, 1)
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func powerOfDiscrimination(fdb as forensics.FrequencyDb, locus as string) {
+export func powerOfDiscrimination(fdb as forensics.FrequencyDb, locus as string) as float {
     return 1.0 - matchFromSums(sumsAt($fdb, $locus));
 }
 
@@ -327,7 +327,7 @@ export func powerOfDiscrimination(fdb as forensics.FrequencyDb, locus as string)
  * @return {float} the PIC, in [0, 1)
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func polymorphismInformationContent(fdb as forensics.FrequencyDb, locus as string) {
+export func polymorphismInformationContent(fdb as forensics.FrequencyDb, locus as string) as float {
     return picFromSums(sumsAt($fdb, $locus));
 }
 
@@ -343,7 +343,7 @@ export func polymorphismInformationContent(fdb as forensics.FrequencyDb, locus a
  * @return {float} the typical paternity index, at least 0.5
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func typicalPaternityIndex(fdb as forensics.FrequencyDb, locus as string) {
+export func typicalPaternityIndex(fdb as forensics.FrequencyDb, locus as string) as float {
     return 1.0 / (2.0 * sumsAt($fdb, $locus).s2);
 }
 
@@ -363,7 +363,7 @@ export func typicalPaternityIndex(fdb as forensics.FrequencyDb, locus as string)
  * @return {float} the trio power of exclusion
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func powerOfExclusionTrio(fdb as forensics.FrequencyDb, locus as string) {
+export func powerOfExclusionTrio(fdb as forensics.FrequencyDb, locus as string) as float {
     return trioFromSums(sumsAt($fdb, $locus));
 }
 
@@ -383,7 +383,7 @@ export func powerOfExclusionTrio(fdb as forensics.FrequencyDb, locus as string) 
  * @return {float} the duo power of exclusion
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func powerOfExclusionDuo(fdb as forensics.FrequencyDb, locus as string) {
+export func powerOfExclusionDuo(fdb as forensics.FrequencyDb, locus as string) as float {
     return duoFromSums(sumsAt($fdb, $locus));
 }
 
@@ -395,7 +395,7 @@ export func powerOfExclusionDuo(fdb as forensics.FrequencyDb, locus as string) {
  * @return {LocusStats} the locus's statistics
  * @throws {Error} kind "popstats" as `expectedHeterozygosity`
  */
-export func locusStats(fdb as forensics.FrequencyDb, locus as string) {
+export func locusStats(fdb as forensics.FrequencyDb, locus as string) as LocusStats {
     def lf as forensics.LocusFrequencies init locusFrequencies($fdb, $locus);
     return statsOf($lf);
 }
@@ -425,7 +425,7 @@ func statsOf(lf as forensics.LocusFrequencies) {
  * @throws {Error} kind "popstats" if the table has no loci, or a locus sums
  *   below `MIN_FREQUENCY_SUM`
  */
-export func statsTable(fdb as forensics.FrequencyDb) {
+export func statsTable(fdb as forensics.FrequencyDb) as list of LocusStats {
     if (len($fdb.loci) == 0) {
         fail("frequency database '" + $fdb.name + "' has no loci");
     }
@@ -481,7 +481,7 @@ func checkUnit(x as float) {
  *   `typicalPaternityIndex` not above 0, or when `Π TPI` passes the float
  *   maximum (about 1.8e308; sum `log10` of the rows' TPI then)
  */
-export func combinedStats(table as list of LocusStats) {
+export func combinedStats(table as list of LocusStats) as CombinedStats {
     if (len($table) == 0) {
         fail("combinedStats needs at least one locus");
     }
@@ -536,7 +536,7 @@ export func combinedStats(table as list of LocusStats) {
  * @return {float} the combined power
  * @throws {Error} kind "popstats" on an empty list or a value outside [0, 1]
  */
-export func combinedPower(powers as list of float) {
+export func combinedPower(powers as list of float) as float {
     if (len($powers) == 0) {
         fail("combinedPower needs at least one locus");
     }
@@ -556,7 +556,7 @@ export func combinedPower(powers as list of float) {
  * @return {float} log10 of the combined complement (zero or negative)
  * @throws {Error} kind "popstats" on an empty list or a value outside [0, 1)
  */
-export func log10CombinedComplement(powers as list of float) {
+export func log10CombinedComplement(powers as list of float) as float {
     if (len($powers) == 0) {
         fail("log10CombinedComplement needs at least one locus");
     }
@@ -607,7 +607,7 @@ func encode(genotypes as list of forensics.Genotype) {
  * @throws {Error} kind "popstats" on an empty sample, mixed loci or an empty
  *   allele label
  */
-export func observedHeterozygosity(genotypes as list of forensics.Genotype) {
+export func observedHeterozygosity(genotypes as list of forensics.Genotype) as float {
     def s as Sample init encode($genotypes);
     return convert.toFloat(heterozygotes($s)) / convert.toFloat(len($s.first));
 }
@@ -629,7 +629,7 @@ func heterozygotes(s as Sample) {
  * @return {map of string to int} allele label -> copies, in first-seen order
  * @throws {Error} kind "popstats" as `observedHeterozygosity`
  */
-export func alleleCounts(genotypes as list of forensics.Genotype) {
+export func alleleCounts(genotypes as list of forensics.Genotype) as map of string to int {
     def s as Sample init encode($genotypes);
     def out as map of string to int init {};
     for (def a in $s.labels) {
@@ -652,7 +652,7 @@ export func alleleCounts(genotypes as list of forensics.Genotype) {
  * @return {map of string to float} allele label -> frequency; sums to 1
  * @throws {Error} kind "popstats" as `observedHeterozygosity`
  */
-export func estimateFrequencies(genotypes as list of forensics.Genotype) {
+export func estimateFrequencies(genotypes as list of forensics.Genotype) as map of string to float {
     def counts as map of string to int init alleleCounts($genotypes);
     def twoN as float init 2.0 * convert.toFloat(len($genotypes));
     def out as map of string to float init {};
@@ -673,7 +673,7 @@ export func estimateFrequencies(genotypes as list of forensics.Genotype) {
  */
 export func withEstimatedLocus(
     fdb as forensics.FrequencyDb,
-    genotypes as list of forensics.Genotype) {
+    genotypes as list of forensics.Genotype) as forensics.FrequencyDb {
     def freqs as map of string to float init estimateFrequencies($genotypes);
     return forensics.withLocus($fdb, $genotypes[0].locus, len($genotypes), $freqs);
 }
@@ -708,7 +708,7 @@ func pairKey(x as int, y as int) {
  * @return {float} the observed match probability, in (0, 1]
  * @throws {Error} kind "popstats" as `observedHeterozygosity`
  */
-export func observedMatchProbability(genotypes as list of forensics.Genotype) {
+export func observedMatchProbability(genotypes as list of forensics.Genotype) as float {
     def counts as map of string to int init genotypeCounts(encode($genotypes));
     def n as float init convert.toFloat(len($genotypes));
     def out as float init 0.0;
@@ -727,7 +727,7 @@ export func observedMatchProbability(genotypes as list of forensics.Genotype) {
  * @throws {Error} kind "popstats" as `observedHeterozygosity`, or if the
  *   sample has no homozygote (the index is unbounded)
  */
-export func observedTypicalPaternityIndex(genotypes as list of forensics.Genotype) {
+export func observedTypicalPaternityIndex(genotypes as list of forensics.Genotype) as float {
     def h as float init 1.0 - observedHeterozygosity($genotypes);
     if ($h <= 0.0) {
         fail("the sample has no homozygote, so its typical paternity index is unbounded");
@@ -747,7 +747,7 @@ export func observedTypicalPaternityIndex(genotypes as list of forensics.Genotyp
  * @return {float} the power of exclusion
  * @throws {Error} kind "popstats" as `observedHeterozygosity`
  */
-export func observedPowerOfExclusion(genotypes as list of forensics.Genotype) {
+export func observedPowerOfExclusion(genotypes as list of forensics.Genotype) as float {
     def het as float init observedHeterozygosity($genotypes);
     def hom as float init 1.0 - $het;
     return $het * $het * (1.0 - 2.0 * $het * $hom * $hom);
@@ -774,7 +774,7 @@ export func observedPowerOfExclusion(genotypes as list of forensics.Genotype) {
  * @throws {Error} kind "popstats" as `observedHeterozygosity`, or if the
  *   sample shows more than two alleles
  */
-export func hweExactTest(genotypes as list of forensics.Genotype) {
+export func hweExactTest(genotypes as list of forensics.Genotype) as float {
     def s as Sample init encode($genotypes);
     def k as int init len($s.labels);
     if ($k == 1) {
@@ -888,7 +888,7 @@ func tableScore(s as Sample) {
 export func hwePermutationTest(
     genotypes as list of forensics.Genotype,
     permutations as int,
-    seed as int) {
+    seed as int) as float {
     if ($permutations < 1 or $permutations > MAX_PERMUTATIONS) {
         fail("permutations must be between 1 and 1000000, got {$permutations}");
     }
@@ -1176,7 +1176,7 @@ func tally(encoded as list of Sample) {
  * @throws {Error} kind "popstats" on no samples, an empty sample, mixed loci,
  *   an empty allele label, or a mean sample size of 1 or less
  */
-export func fStatistics(samples as list of list of forensics.Genotype) {
+export func fStatistics(samples as list of list of forensics.Genotype) as FStatistics {
     def encoded as list of Sample init [];
     for (def i in 0..len($samples)) {
         $encoded[] = encode($samples[$i]);
@@ -1255,7 +1255,7 @@ func components(t as Tally) {
  */
 export func fStatisticsTable(
     populations as list of list of forensics.Profile,
-    loci as list of string) {
+    loci as list of string) as list of FStatistics {
     if (len($loci) == 0) {
         fail("fStatisticsTable needs at least one locus");
     }
@@ -1296,7 +1296,7 @@ func typedAt(profiles as list of forensics.Profile, locus as string) {
  * @throws {Error} kind "popstats" on an empty table, or entries with
  *   different population counts
  */
-export func combineFStatistics(table as list of FStatistics) {
+export func combineFStatistics(table as list of FStatistics) as FStatistics {
     if (len($table) == 0) {
         fail("combineFStatistics needs at least one locus");
     }
@@ -1352,7 +1352,7 @@ func needPopulations(s as FStatistics, what as string) {
  * @return {float} θ; negative values are possible
  * @throws {Error} kind "popstats" for one population, or a zero denominator
  */
-export func fst(stats as FStatistics) {
+export func fst(stats as FStatistics) as float {
     needPopulations($stats, "fst");
     return ratio($stats.a, $stats.a + $stats.b + $stats.c, "fst", $stats.locus);
 }
@@ -1364,7 +1364,7 @@ export func fst(stats as FStatistics) {
  * @return {float} F; negative values are possible
  * @throws {Error} kind "popstats" for one population, or a zero denominator
  */
-export func fit(stats as FStatistics) {
+export func fit(stats as FStatistics) as float {
     needPopulations($stats, "fit");
     return ratio($stats.a + $stats.b, $stats.a + $stats.b + $stats.c, "fit", $stats.locus);
 }
@@ -1380,7 +1380,7 @@ export func fit(stats as FStatistics) {
  * @throws {Error} kind "popstats" on a zero denominator (every population
  *   fixed for one allele)
  */
-export func fis(stats as FStatistics) {
+export func fis(stats as FStatistics) as float {
     return ratio($stats.b, $stats.b + $stats.c, "fis", $stats.locus);
 }
 
@@ -1395,7 +1395,7 @@ export func fis(stats as FStatistics) {
  * @throws {Error} kind "popstats" as `observedHeterozygosity`, on a sample of
  *   one, or a monomorphic sample
  */
-export func inbreedingCoefficient(genotypes as list of forensics.Genotype) {
+export func inbreedingCoefficient(genotypes as list of forensics.Genotype) as float {
     return fis(fStatistics([$genotypes]));
 }
 
@@ -1699,7 +1699,7 @@ export func ldPermutationTest(
     first as list of forensics.Genotype,
     second as list of forensics.Genotype,
     permutations as int,
-    seed as int) {
+    seed as int) as float {
     checkRun($permutations, $seed);
     def run as LdRun init ldPair($first, $second, $permutations, $seed);
     return convert.toFloat($run.hits + 1) / convert.toFloat($permutations + 1);
@@ -1728,7 +1728,7 @@ export func ldPermutationTest(
 export func ldPermutationTests(
     profiles as list of forensics.Profile,
     permutations as int,
-    seed as int) {
+    seed as int) as list of LdTest {
     checkRun($permutations, $seed);
     if (len($profiles) == 0) {
         fail("ldPermutationTests needs at least one profile");

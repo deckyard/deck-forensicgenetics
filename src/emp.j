@@ -161,7 +161,7 @@ func segmentIndex(segs as list of Segment, position as int) {
  * @return {string} its designation
  * @throws {Error} kind "emp" on an unknown `kind`
  */
-export func empDesignation(d as lineage.Difference) {
+export func empDesignation(d as lineage.Difference) as string {
     match ($d.kind) {
         when "sub" { return "{$d.position}{$d.base}"; }
         when "ins" { return "{$d.position}.{$d.insertion}{$d.base}"; }
@@ -357,7 +357,7 @@ func readEntry(raw as string, n as int, ranges as list of string) {
  *   a repeated sample ID, or a difference EMPCheck would refuse; kind "limit"
  *   past `MAX_ENTRIES` haplotypes
  */
-export func readEmp(text as string) {
+export func readEmp(text as string) as EmpFile {
     def lines as list of string init strings.split($text, "\n");
     def comments as list of string init [];
     def entries as list of EmpEntry init [];
@@ -421,7 +421,7 @@ export func readEmp(text as string) {
  * @return {EmpEntry} the entry, its differences sorted, `line` 0
  * @throws {Error} kind "emp" for anything `readEmp` would refuse
  */
-export func empEntry(h as lineage.MtHaplotype, haplogroup as string, count as int) {
+export func empEntry(h as lineage.MtHaplotype, haplogroup as string, count as int) as EmpEntry {
     def entry as EmpEntry init EmpEntry{
         haplotype: normalised($h, "sample '" + $h.id + "': "),
         haplogroup: $haplogroup,
@@ -469,7 +469,7 @@ func entryLine(e as EmpEntry) {
  *   `readEmp` would refuse, a repeated sample ID, or a comment holding a line
  *   break
  */
-export func writeEmp(f as EmpFile) {
+export func writeEmp(f as EmpFile) as string {
     def out as list of string init [];
     for (def c in $f.comments) {
         if (strings.contains($c, "\n") or strings.contains($c, "\r")) {
@@ -516,7 +516,7 @@ export func writeEmp(f as EmpFile) {
  * @param f {EmpFile} the file
  * @return {int} the summed counts
  */
-export func empSampleSize(f as EmpFile) {
+export func empSampleSize(f as EmpFile) as int {
     def n as int init 0;
     for (def e in $f.entries) {
         $n = $n + $e.count;
@@ -536,7 +536,7 @@ export func empSampleSize(f as EmpFile) {
  * @param h {lineage.MtHaplotype} the haplotype searched for
  * @return {int} the summed counts of its matches
  */
-export func empCount(f as EmpFile, h as lineage.MtHaplotype) {
+export func empCount(f as EmpFile, h as lineage.MtHaplotype) as int {
     def k as int init 0;
     def fast as bool init canonical($h.differences);
     def key as string init rangeKey($h.ranges);

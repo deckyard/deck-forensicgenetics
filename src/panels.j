@@ -354,7 +354,7 @@ func nameKey(name as string) {
  * The names of the built-in panels.
  * @return {list of string} every name `panel` accepts, in catalogue order
  */
-export func panelNames() {
+export func panelNames() as list of string {
     def out as list of string init [];
     for (def p in catalogue()) {
         $out[] = $p.name;
@@ -368,7 +368,7 @@ export func panelNames() {
  * @param name {string} the panel name
  * @return {bool} true if `panel` would find it
  */
-export func hasPanel(name as string) {
+export func hasPanel(name as string) as bool {
     def key as string init nameKey($name);
     for (def p in catalogue()) {
         if (nameKey($p.name) == $key) {
@@ -388,7 +388,7 @@ export func hasPanel(name as string) {
  * @return {Panel} the panel
  * @throws {Error} kind "panels" if no built-in panel has that name
  */
-export func panel(name as string) {
+export func panel(name as string) as Panel {
     def key as string init nameKey($name);
     for (def p in catalogue()) {
         if (nameKey($p.name) == $key) {
@@ -407,7 +407,7 @@ export func panel(name as string) {
  * @throws {Error} kind "panels" on an empty name or locus list, an empty
  *   locus name, or two names that normalise to the same locus
  */
-export func customPanel(name as string, loci as list of string) {
+export func customPanel(name as string, loci as list of string) as Panel {
     if (len($name) == 0) {
         fail("a panel needs a name");
     }
@@ -436,7 +436,7 @@ export func customPanel(name as string, loci as list of string) {
  * @param b {Panel} the other
  * @return {list of string} the shared loci; empty if none
  */
-export func sharedLoci(a as Panel, b as Panel) {
+export func sharedLoci(a as Panel, b as Panel) as list of string {
     def inB as map of string to bool init {};
     for (def locus in $b.loci) {
         $inB[$locus] = true;
@@ -458,7 +458,7 @@ export func sharedLoci(a as Panel, b as Panel) {
  * @return {Panel} a panel of `sharedLoci(a, b)`
  * @throws {Error} kind "panels" if the two share no locus
  */
-export func intersect(a as Panel, b as Panel) {
+export func intersect(a as Panel, b as Panel) as Panel {
     def loci as list of string init sharedLoci($a, $b);
     if (len($loci) == 0) {
         fail("panels '" + $a.name + "' and '" + $b.name + "' share no locus");
@@ -540,7 +540,7 @@ def const CANONICAL as map of string to bool init {
  * @return {string} the canonical name
  * @throws {Error} kind "panels" on an empty or blank name
  */
-export func normalizeLocus(name as string) {
+export func normalizeLocus(name as string) as string {
     # Already canonical: a D-segment name in upper case, or a canonical
     # spelling, folds back to itself.
     if (isSegmentName($name) or maps.has(CANONICAL, $name)) {
@@ -569,11 +569,11 @@ export func normalizeLocus(name as string) {
  * A copy of `p` with every locus renamed by `normalizeLocus`, in the
  * profile's keys and in each `Genotype.locus`.
  * @param p {Profile} the profile to rename
- * @return {Profile} the renamed copy, loci in the same order
+ * @return {forensics.Profile} the renamed copy, loci in the same order
  * @throws {Error} kind "panels" if two of the profile's loci normalise to the
  *   same name (for example both `TH01` and `THO1`)
  */
-export func normalizeProfile(p as forensics.Profile) {
+export func normalizeProfile(p as forensics.Profile) as forensics.Profile {
     def out as forensics.Profile init forensics.Profile{id: $p.id, loci: {}};
     def origin as map of string to string init {};
     for (def locus in $p.loci) {
@@ -594,11 +594,11 @@ export func normalizeProfile(p as forensics.Profile) {
  * and in each `LocusFrequencies.locus`. Frequencies and sample sizes are
  * unchanged.
  * @param fdb {FrequencyDb} the table to rename
- * @return {FrequencyDb} the renamed copy, loci in the same order
+ * @return {forensics.FrequencyDb} the renamed copy, loci in the same order
  * @throws {Error} kind "panels" if two of the table's loci normalise to the
  *   same name
  */
-export func normalizeDb(fdb as forensics.FrequencyDb) {
+export func normalizeDb(fdb as forensics.FrequencyDb) as forensics.FrequencyDb {
     def out as forensics.FrequencyDb init forensics.db($fdb.name);
     for (def locus in $fdb.loci) {
         def canon as string init normalizeLocus($locus);
@@ -647,11 +647,11 @@ func canonicalKeys(keys as list of string, owner as string) {
  * them - and loci outside the panel are dropped, which is the point.
  * @param p {Profile} the profile to narrow
  * @param pan {Panel} the panel to keep
- * @return {Profile} the narrowed profile; empty if it shares no locus
+ * @return {forensics.Profile} the narrowed profile; empty if it shares no locus
  * @throws {Error} kind "panels" if two of the profile's loci normalise to the
  *   same name
  */
-export func restrictProfile(p as forensics.Profile, pan as Panel) {
+export func restrictProfile(p as forensics.Profile, pan as Panel) as forensics.Profile {
     def norm as forensics.Profile init normalizeProfile($p);
     def out as forensics.Profile init forensics.Profile{id: $p.id, loci: {}};
     for (def locus in $pan.loci) {
@@ -668,11 +668,11 @@ export func restrictProfile(p as forensics.Profile, pan as Panel) {
  * result; `missingInDb` lists them.
  * @param fdb {FrequencyDb} the table to narrow
  * @param pan {Panel} the panel to keep
- * @return {FrequencyDb} the narrowed table
+ * @return {forensics.FrequencyDb} the narrowed table
  * @throws {Error} kind "panels" if two of the table's loci normalise to the
  *   same name
  */
-export func restrictDb(fdb as forensics.FrequencyDb, pan as Panel) {
+export func restrictDb(fdb as forensics.FrequencyDb, pan as Panel) as forensics.FrequencyDb {
     def norm as forensics.FrequencyDb init normalizeDb($fdb);
     def out as forensics.FrequencyDb init forensics.db($fdb.name);
     for (def locus in $pan.loci) {
@@ -693,7 +693,7 @@ export func restrictDb(fdb as forensics.FrequencyDb, pan as Panel) {
  * @throws {Error} kind "panels" if two of the profile's loci normalise to the
  *   same name, as `restrictProfile` does
  */
-export func missingInProfile(p as forensics.Profile, pan as Panel) {
+export func missingInProfile(p as forensics.Profile, pan as Panel) as list of string {
     def owner as string init "profile '" + $p.id + "'";
     return missingFrom(canonicalKeys(maps.keys($p.loci), $owner), $pan);
 }
@@ -711,7 +711,7 @@ export func missingInProfile(p as forensics.Profile, pan as Panel) {
  * @throws {Error} kind "panels" if two of the table's loci normalise to the
  *   same name, as `restrictDb` does
  */
-export func missingInDb(fdb as forensics.FrequencyDb, pan as Panel) {
+export func missingInDb(fdb as forensics.FrequencyDb, pan as Panel) as list of string {
     def owner as string init "frequency database '" + $fdb.name + "'";
     return missingFrom(canonicalKeys(forensics.loci($fdb), $owner), $pan);
 }

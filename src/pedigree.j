@@ -98,7 +98,7 @@ func failLimit(msg as string) {
  * @param name {string} a label for the pedigree
  * @return {Pedigree} a pedigree with no members
  */
-export func pedigree(name as string) {
+export func pedigree(name as string) as Pedigree {
     return Pedigree{name: $name, members: {}};
 }
 
@@ -111,7 +111,7 @@ export func pedigree(name as string) {
  * @return {Pedigree} the extended copy
  * @throws {Error} kind "pedigree" on an empty or duplicate id, or an unknown sex
  */
-export func withFounder(ped as Pedigree, id as string, sex as string) {
+export func withFounder(ped as Pedigree, id as string, sex as string) as Pedigree {
     checkNewMember($ped, $id, $sex);
     def out as Pedigree init $ped;
     $out.members[$id] = Person{id: $id, sex: $sex, father: "", mother: ""};
@@ -138,7 +138,7 @@ export func withChild(
     id as string,
     sex as string,
     father as string,
-    mother as string) {
+    mother as string) as Pedigree {
     checkNewMember($ped, $id, $sex);
     checkParents($id, $father, $mother);
     def out as Pedigree init $ped;
@@ -158,7 +158,7 @@ export func withChild(
  * @return {Pedigree} the pedigree
  * @throws {Error} kind "pedigree" as `withFounder` and `withChild` do
  */
-export func pedigreeOf(name as string, people as list of Person) {
+export func pedigreeOf(name as string, people as list of Person) as Pedigree {
     def out as Pedigree init Pedigree{name: $name, members: {}};
     for (def p in $people) {
         checkNewMember($out, $p.id, $p.sex);
@@ -201,7 +201,7 @@ func checkNewMember(ped as Pedigree, id as string, sex as string) {
  * @param ped {Pedigree} the pedigree
  * @return {list of string} the member ids
  */
-export func members(ped as Pedigree) {
+export func members(ped as Pedigree) as list of string {
     return maps.keys($ped.members);
 }
 
@@ -211,7 +211,7 @@ export func members(ped as Pedigree) {
  * @param id {string} the member id
  * @return {bool} true if present
  */
-export func hasMember(ped as Pedigree, id as string) {
+export func hasMember(ped as Pedigree, id as string) as bool {
     return maps.has($ped.members, $id);
 }
 
@@ -222,7 +222,7 @@ export func hasMember(ped as Pedigree, id as string) {
  * @return {Person} the member
  * @throws {Error} kind "pedigree" if there is no such member
  */
-export func personOf(ped as Pedigree, id as string) {
+export func personOf(ped as Pedigree, id as string) as Person {
     if (not maps.has($ped.members, $id)) {
         fail("pedigree '" + $ped.name + "' has no member '" + $id + "'");
     }
@@ -237,7 +237,7 @@ export func personOf(ped as Pedigree, id as string) {
  * @return {bool} true for a founder
  * @throws {Error} kind "pedigree" if there is no such member
  */
-export func isFounder(ped as Pedigree, id as string) {
+export func isFounder(ped as Pedigree, id as string) as bool {
     def p as Person init personOf($ped, $id);
     return len($p.father) == 0 and len($p.mother) == 0;
 }
@@ -249,7 +249,7 @@ export func isFounder(ped as Pedigree, id as string) {
  * @param id {string} the member id
  * @return {list of string} the children's ids
  */
-export func childrenOf(ped as Pedigree, id as string) {
+export func childrenOf(ped as Pedigree, id as string) as list of string {
     def out as list of string init [];
     for (def other in $ped.members) {
         def p as Person init $ped.members[$other];
@@ -296,7 +296,7 @@ def struct Shape {
  * @param ped {Pedigree} the pedigree
  * @throws {Error} kind "pedigree" naming the specific problem
  */
-export func validate(ped as Pedigree) {
+export func validate(ped as Pedigree) as null {
     shapeOf($ped);
 }
 
@@ -638,7 +638,7 @@ func indexOfString(xs as list of string, want as string) {
  * @param ped {Pedigree} the pedigree
  * @return {bool} true if `validate` would succeed
  */
-export func isSimple(ped as Pedigree) {
+export func isSimple(ped as Pedigree) as bool {
     try {
         validate($ped);
     } catch (e) {
@@ -1042,7 +1042,7 @@ export func locusLikelihood(
     ped as Pedigree,
     genotypes as map of string to forensics.Genotype,
     db as forensics.FrequencyDb,
-    locus as string) {
+    locus as string) as float {
     def shape as Shape init shapeOf($ped);
     if (len($ped.members) == 0) {
         fail("pedigree '" + $ped.name + "' has no members");
@@ -1078,7 +1078,7 @@ func likelihoodAt(
 export func pedigreeLoci(
     ped as Pedigree,
     profiles as map of string to forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as list of string {
     def out as list of string init [];
     for (def locus in forensics.loci($db)) {
         for (def id in $profiles) {
@@ -1150,7 +1150,7 @@ func genotypesAt(ped as Pedigree, profiles as map of string to forensics.Profile
 export func pedigreeLikelihood(
     ped as Pedigree,
     profiles as map of string to forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     def loci as list of string init panelLoci($ped, $profiles, $db);
     def shape as Shape init shapeOf($ped);
     def out as float init 1.0;
@@ -1188,7 +1188,7 @@ func panelLoci(
 export func log10PedigreeLikelihood(
     ped as Pedigree,
     profiles as map of string to forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     def loci as list of string init panelLoci($ped, $profiles, $db);
     def shape as Shape init shapeOf($ped);
     def out as float init 0.0;
@@ -1279,7 +1279,7 @@ export func pedigreeLR(
     numerator as Pedigree,
     denominator as Pedigree,
     profiles as map of string to forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     def out as float init 1.0;
     for (def pair in ratioLoci($numerator, $denominator, $profiles, $db)) {
         # Neither the quotient nor the product may leave the float range: an
@@ -1311,7 +1311,7 @@ export func log10PedigreeLR(
     numerator as Pedigree,
     denominator as Pedigree,
     profiles as map of string to forensics.Profile,
-    db as forensics.FrequencyDb) {
+    db as forensics.FrequencyDb) as float {
     def out as float init 0.0;
     for (def pair in ratioLoci($numerator, $denominator, $profiles, $db)) {
         if ($pair.over <= 0.0) {
@@ -1329,7 +1329,9 @@ export func log10PedigreeLR(
  * @param profiles {map of string to Profile} member id -> that member's profile
  * @return {list of string} the typed member ids, in pedigree order
  */
-export func typedMembers(ped as Pedigree, profiles as map of string to forensics.Profile) {
+export func typedMembers(
+    ped as Pedigree,
+    profiles as map of string to forensics.Profile) as list of string {
     def out as list of string init [];
     for (def id in $ped.members) {
         if (maps.has($profiles, $id) and len(forensics.profileLoci($profiles[$id])) > 0) {

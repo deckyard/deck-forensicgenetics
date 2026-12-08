@@ -410,7 +410,7 @@ export func xRelationship(
     sexB as string,
     k0 as float,
     k1 as float,
-    k2 as float) {
+    k2 as float) as XRelationship {
     def r as XRelationship init XRelationship{
         name: $name,
         sexA: $sexA,
@@ -449,7 +449,7 @@ func checkRelationship(r as XRelationship) {
  * @return {XRelationship} the relationship "unrelated"
  * @throws {Error} kind "xstr" on an unknown sex
  */
-export func unrelated(sexA as string, sexB as string) {
+export func unrelated(sexA as string, sexB as string) as XRelationship {
     return xRelationship("unrelated", $sexA, $sexB, 1.0, 0.0, 0.0);
 }
 
@@ -462,7 +462,7 @@ export func unrelated(sexA as string, sexB as string) {
  * @return {float} the coancestry coefficient
  * @throws {Error} kind "xstr" on an unknown sex
  */
-export func coancestry(rel as XRelationship) {
+export func coancestry(rel as XRelationship) as float {
     checkSex($rel.sexA, "relationship '" + $rel.name + "'");
     checkSex($rel.sexB, "relationship '" + $rel.name + "'");
     if ($rel.sexA == MALE and $rel.sexB == MALE) {
@@ -483,7 +483,7 @@ export func coancestry(rel as XRelationship) {
  * @return {XProfile} the profile; each genotype has `a == b`
  * @throws {Error} kind "xstr" on an empty locus name or allele label
  */
-export func maleProfile(id as string, alleles as map of string to string) {
+export func maleProfile(id as string, alleles as map of string to string) as XProfile {
     def out as XProfile init XProfile{id: $id, sex: MALE, loci: {}};
     for (def locus in $alleles) {
         def allele as string init $alleles[$locus];
@@ -502,7 +502,7 @@ export func maleProfile(id as string, alleles as map of string to string) {
  * @return {XProfile} the profile
  * @throws {Error} kind "xstr" if a locus appears twice
  */
-export func femaleProfile(id as string, genotypes as list of forensics.Genotype) {
+export func femaleProfile(id as string, genotypes as list of forensics.Genotype) as XProfile {
     def out as XProfile init XProfile{id: $id, sex: FEMALE, loci: {}};
     for (def g in $genotypes) {
         if (maps.has($out.loci, $g.locus)) {
@@ -536,7 +536,7 @@ func checkProfile(p as XProfile) {
  * @throws {Error} kind "xstr" on no alleles, or an allele that is empty or
  *   contains the separator
  */
-export func haplotypeKey(alleles as list of string) {
+export func haplotypeKey(alleles as list of string) as string {
     if (len($alleles) == 0) {
         fail("a haplotype needs at least one allele");
     }
@@ -569,7 +569,7 @@ export func linkageGroup(
     name as string,
     loci as list of string,
     minFrequency as float,
-    haplotypes as map of string to float) {
+    haplotypes as map of string to float) as LinkageGroup {
     if (len($loci) == 0) {
         fail("linkage group '" + $name + "' has no loci");
     }
@@ -624,7 +624,7 @@ export func linkageGroup(
  *   is empty or contains the separator, or an unlisted or zero-frequency
  *   haplotype in a group with `minFrequency` 0
  */
-export func haplotypeFrequency(group as LinkageGroup, alleles as list of string) {
+export func haplotypeFrequency(group as LinkageGroup, alleles as list of string) as float {
     if (len($alleles) != len($group.loci)) {
         fail("linkage group '" + $group.name + "' needs one allele per locus");
     }
@@ -654,7 +654,7 @@ func keyFrequency(group as LinkageGroup, key as string) {
  * @return {map of string to list of string} group name -> its loci, in the
  *   handbook's order
  */
-export func argusX12Groups() {
+export func argusX12Groups() as map of string to list of string {
     return {
         "LG1": ["DXS8378", "DXS10135", "DXS10148"],
         "LG2": ["DXS7132", "DXS10074", "DXS10079"],
@@ -668,7 +668,7 @@ export func argusX12Groups() {
  * @param db {FrequencyDb} single-locus X-STR allele frequencies
  * @return {XFrequencies} the model, with no linkage groups
  */
-export func independentModel(db as forensics.FrequencyDb) {
+export func independentModel(db as forensics.FrequencyDb) as XFrequencies {
     return XFrequencies{db: $db, groups: []};
 }
 
@@ -681,7 +681,7 @@ export func independentModel(db as forensics.FrequencyDb) {
  * @throws {Error} kind "xstr" if the group's name or a locus is already in a
  *   group of the model
  */
-export func withLinkageGroup(xf as XFrequencies, group as LinkageGroup) {
+export func withLinkageGroup(xf as XFrequencies, group as LinkageGroup) as XFrequencies {
     for (def i in 0..len($xf.groups)) {
         if ($xf.groups[$i].name == $group.name) {
             fail("linkage group '" + $group.name + "' is already in the model");
@@ -1014,7 +1014,7 @@ func profileUnits(xf as XFrequencies, p as XProfile) {
  *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, or a locus neither the
  *   database nor a group covers
  */
-export func matchProbability(xf as XFrequencies, p as XProfile) {
+export func matchProbability(xf as XFrequencies, p as XProfile) as float {
     def out as float init 1.0;
     for (def u in profileUnits($xf, $p)) {
         $out = $out * unitProbability($xf, $u, $p);
@@ -1030,7 +1030,7 @@ export func matchProbability(xf as XFrequencies, p as XProfile) {
  * @return {float} log10 of the match probability
  * @throws {Error} kind "xstr" as `matchProbability`
  */
-export func log10MatchProbability(xf as XFrequencies, p as XProfile) {
+export func log10MatchProbability(xf as XFrequencies, p as XProfile) as float {
     def out as float init 0.0;
     for (def u in profileUnits($xf, $p)) {
         $out = $out + math.log10(unitProbability($xf, $u, $p));
@@ -1087,7 +1087,7 @@ func unitLR(
  * @return {list of string} the unit names
  * @throws {Error} kind "xstr" as `kinshipLR`
  */
-export func pairUnits(xf as XFrequencies, a as XProfile, b as XProfile) {
+export func pairUnits(xf as XFrequencies, a as XProfile, b as XProfile) as list of string {
     checkProfile($a);
     checkProfile($b);
     def out as list of string init [];
@@ -1115,7 +1115,11 @@ export func pairUnits(xf as XFrequencies, a as XProfile, b as XProfile) {
  *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, or the LR exceeds the
  *   float range (use `log10KinshipLRAgainst`)
  */
-export func kinshipLR(a as XProfile, b as XProfile, rel as XRelationship, xf as XFrequencies) {
+export func kinshipLR(
+    a as XProfile,
+    b as XProfile,
+    rel as XRelationship,
+    xf as XFrequencies) as float {
     return kinshipLRAgainst($a, $b, $rel, unrelated($rel.sexA, $rel.sexB), $xf);
 }
 
@@ -1136,7 +1140,7 @@ export func kinshipLRAgainst(
     b as XProfile,
     rel as XRelationship,
     alt as XRelationship,
-    xf as XFrequencies) {
+    xf as XFrequencies) as float {
     def out as float init 1.0;
     for (def u in pairSetup($xf, $a, $b, $rel, $alt)) {
         $out = timesLR(
@@ -1166,7 +1170,7 @@ export func log10KinshipLRAgainst(
     b as XProfile,
     rel as XRelationship,
     alt as XRelationship,
-    xf as XFrequencies) {
+    xf as XFrequencies) as float {
     def out as float init 0.0;
     for (def u in pairSetup($xf, $a, $b, $rel, $alt)) {
         def lr as float init unitLR($xf, $u, $a, $b, $rel, $alt);
@@ -1372,7 +1376,7 @@ export func daughterTrioIndex(
     daughter as XProfile,
     allegedFather as XProfile,
     xf as XFrequencies,
-    model as kinship.MutationModel) {
+    model as kinship.MutationModel) as float {
     requireSex($mother, FEMALE, "mother");
     requireSex($daughter, FEMALE, "daughter");
     requireSex($allegedFather, MALE, "alleged father");
@@ -1411,7 +1415,7 @@ export func daughterDuoIndex(
     daughter as XProfile,
     allegedFather as XProfile,
     xf as XFrequencies,
-    model as kinship.MutationModel) {
+    model as kinship.MutationModel) as float {
     requireSex($daughter, FEMALE, "daughter");
     requireSex($allegedFather, MALE, "alleged father");
     def units as list of Unit init unitsFor(

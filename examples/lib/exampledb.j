@@ -17,7 +17,7 @@ import "../../src/forensicgenetics.j" as forensics;
  * A synthetic eight-locus reference table.
  * @return {forensics.FrequencyDb} the example database
  */
-export func build() {
+export func build() as forensics.FrequencyDb {
     def db as forensics.FrequencyDb init forensics.db("Synthetic Example Population");
     $db = forensics.withLocus(
         $db,

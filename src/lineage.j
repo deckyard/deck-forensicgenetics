@@ -135,7 +135,7 @@ func checkCount(k as int, n as int) {
  * @return {float} the point estimate k/N
  * @throws {Error} kind "lineage" on a non-positive N or a k outside [0, N]
  */
-export func haplotypeFrequency(k as int, n as int) {
+export func haplotypeFrequency(k as int, n as int) as float {
     checkCount($k, $n);
     return convert.toFloat($k) / convert.toFloat($n);
 }
@@ -153,7 +153,7 @@ export func haplotypeFrequency(k as int, n as int) {
  * @return {float} the upper bound on the frequency
  * @throws {Error} kind "lineage" on a bad count pair or a confidence outside (0.5, 1)
  */
-export func haplotypeUpperBound(k as int, n as int, confidence as float) {
+export func haplotypeUpperBound(k as int, n as int, confidence as float) as float {
     checkCount($k, $n);
     if ($confidence <= 0.5 or $confidence >= 1.0) {
         fail("confidence must be in (0.5, 1)");
@@ -174,7 +174,7 @@ export func haplotypeUpperBound(k as int, n as int, confidence as float) {
  * @return {float} the conservative match probability
  * @throws {Error} kind "lineage" on a non-positive N or a k outside [0, N]
  */
-export func lineageMatchProbability(k as int, n as int) {
+export func lineageMatchProbability(k as int, n as int) as float {
     return haplotypeUpperBound($k, $n, DEFAULT_CONFIDENCE);
 }
 
@@ -188,7 +188,7 @@ export func lineageMatchProbability(k as int, n as int) {
  * @return {float} the likelihood ratio
  * @throws {Error} kind "lineage" on a non-positive N or a k outside [0, N]
  */
-export func lineageLikelihoodRatio(k as int, n as int) {
+export func lineageLikelihoodRatio(k as int, n as int) as float {
     def p as float init lineageMatchProbability($k, $n);
     if ($p <= 0.0) {
         fail("a match probability of zero has no likelihood ratio");
@@ -264,7 +264,7 @@ func quickDifference(t as string) {
  * @return {Difference} the parsed difference
  * @throws {Error} kind "lineage" if the designation does not parse
  */
-export func parseDifference(text as string) {
+export func parseDifference(text as string) as Difference {
     def t as string init strings.upper(strings.trim($text));
     if (len($t) == 0) {
         fail("empty difference designation");
@@ -346,7 +346,7 @@ export func parseDifference(text as string) {
  * @return {string} its designation, e.g. "16189C", "315.1C" or "249d"
  * @throws {Error} kind "lineage" on an unknown `kind`
  */
-export func formatDifference(d as Difference) {
+export func formatDifference(d as Difference) as string {
     match ($d.kind) {
         when "sub" { return "{$d.position}{$d.base}"; }
         when "ins" { return "{$d.position}.{$d.insertion}{$d.base}"; }
@@ -365,7 +365,7 @@ export func formatDifference(d as Difference) {
  *   designations name the same position and insertion index (a repeat such as
  *   `263G 263G` or a conflict such as `263G 263A`)
  */
-export func mtHaplotype(id as string, ranges as list of string, text as string) {
+export func mtHaplotype(id as string, ranges as list of string, text as string) as MtHaplotype {
     def flat as string init strings.replace(strings.replace($text, "\t", " "), "\n", " ");
     def out as list of Difference init [];
     for (def token in strings.split($flat, " ")) {
@@ -427,7 +427,7 @@ func sortDifferences(ds as list of Difference) {
  * @param h {MtHaplotype} the haplotype to render
  * @return {list of string} the designations in position order
  */
-export func mtDesignations(h as MtHaplotype) {
+export func mtDesignations(h as MtHaplotype) as list of string {
     def out as list of string init [];
     for (def d in $h.differences) {
         $out[] = formatDifference($d);
@@ -443,7 +443,7 @@ export func mtDesignations(h as MtHaplotype) {
  * @param b {MtHaplotype} the other
  * @return {bool} true if the difference sets are identical
  */
-export func mtMatches(a as MtHaplotype, b as MtHaplotype) {
+export func mtMatches(a as MtHaplotype, b as MtHaplotype) as bool {
     return mtDistance($a, $b) == 0;
 }
 
@@ -456,7 +456,7 @@ export func mtMatches(a as MtHaplotype, b as MtHaplotype) {
  * @param b {MtHaplotype} the other
  * @return {int} the number of differing designations
  */
-export func mtDistance(a as MtHaplotype, b as MtHaplotype) {
+export func mtDistance(a as MtHaplotype, b as MtHaplotype) as int {
     def n as int init mergeDistance($a, $b);
     if ($n >= 0) {
         return $n;
@@ -568,7 +568,7 @@ func setOf(xs as list of string) {
  * @param b {MtHaplotype} the other
  * @return {bool} true if each declares exactly the ranges the other does
  */
-export func mtRangesAgree(a as MtHaplotype, b as MtHaplotype) {
+export func mtRangesAgree(a as MtHaplotype, b as MtHaplotype) as bool {
     # Compared as sets: a range listed twice is still one range, and a count
     # check plus membership would let ["x", "x"] agree with ["x", "y"].
     return lists.sort(maps.keys(setOf($a.ranges))) == lists.sort(maps.keys(setOf($b.ranges)));
@@ -907,7 +907,7 @@ func shiftGapsRight(a as string, b as string) {
  *   `MAX_ALIGN_LENGTH`, or sequences so divergent that a band pass would
  *   exceed `MAX_ALIGN_CELLS`
  */
-export func align(reference as string, sample as string, refStart as int) {
+export func align(reference as string, sample as string, refStart as int) as list of Difference {
     def r as string init clean($reference);
     def s as string init clean($sample);
     if (len($r) == 0 or len($s) == 0) {
@@ -969,7 +969,11 @@ func renderDifferences(gr as list of string, gs as list of string, refStart as i
  * @return {MtHaplotype} the haplotype
  * @throws {Error} kind "lineage" as for `align`
  */
-export func mtHaplotypeFrom(id as string, reference as string, sample as string, refStart as int) {
+export func mtHaplotypeFrom(
+    id as string,
+    reference as string,
+    sample as string,
+    refStart as int) as MtHaplotype {
     # align validates refStart before the range end is computed from it
     def diffs as list of Difference init align($reference, $sample, $refStart);
     def stop as int init $refStart + len(clean($reference)) - 1;
@@ -987,7 +991,7 @@ export func mtHaplotypeFrom(id as string, reference as string, sample as string,
  * @throws {Error} kind "lineage" on an empty locus name, a locus with no allele,
  *   or an allele that is not a repeat count
  */
-export func yHaplotype(id as string, loci as map of string to string) {
+export func yHaplotype(id as string, loci as map of string to string) as YHaplotype {
     for (def locus in $loci) {
         if (len($locus) == 0) {
             fail("Y haplotype '" + $id + "' has an empty locus name");
@@ -1025,7 +1029,7 @@ func alleleList(text as string) {
  * @param h {YHaplotype} the haplotype to read
  * @return {list of string} the locus names
  */
-export func yLoci(h as YHaplotype) {
+export func yLoci(h as YHaplotype) as list of string {
     return maps.keys($h.loci);
 }
 
@@ -1035,7 +1039,7 @@ export func yLoci(h as YHaplotype) {
  * @param b {YHaplotype} the other
  * @return {list of string} the shared locus names
  */
-export func ySharedLoci(a as YHaplotype, b as YHaplotype) {
+export func ySharedLoci(a as YHaplotype, b as YHaplotype) as list of string {
     def out as list of string init [];
     for (def locus in $a.loci) {
         if (maps.has($b.loci, $locus)) {
@@ -1054,7 +1058,7 @@ export func ySharedLoci(a as YHaplotype, b as YHaplotype) {
  * @throws {Error} kind "lineage" if the two share no locus, or an allele is
  *   not a repeat count
  */
-export func yMatches(a as YHaplotype, b as YHaplotype) {
+export func yMatches(a as YHaplotype, b as YHaplotype) as bool {
     def shared as list of string init ySharedLoci($a, $b);
     if (len($shared) == 0) {
         fail("Y haplotypes '" + $a.id + "' and '" + $b.id + "' share no locus");
@@ -1195,7 +1199,7 @@ func locusSteps(x as string, y as string) {
  *   has different copy counts, if paired alleles differ in their fractional
  *   part, or if an allele is not a repeat count
  */
-export func yStepDistance(a as YHaplotype, b as YHaplotype) {
+export func yStepDistance(a as YHaplotype, b as YHaplotype) as float {
     def shared as list of string init ySharedLoci($a, $b);
     if (len($shared) == 0) {
         fail("Y haplotypes '" + $a.id + "' and '" + $b.id + "' share no locus");
@@ -1234,7 +1238,7 @@ export func yStepDistance(a as YHaplotype, b as YHaplotype) {
  * @throws {Error} kind "lineage" if the two share no locus, if an allele is
  *   not a repeat count, or on a negative `steps`
  */
-export func yMatchesWithin(a as YHaplotype, b as YHaplotype, steps as float) {
+export func yMatchesWithin(a as YHaplotype, b as YHaplotype, steps as float) as bool {
     if ($steps < 0.0) {
         fail("steps must not be negative");
     }

@@ -260,7 +260,7 @@ func nrcGenotype(pa as float, pb as float, homozygous as bool, theta as float) {
 export func sizeBiasAlleleFrequency(
     fdb as forensics.FrequencyDb,
     g as forensics.Genotype,
-    allele as string) {
+    allele as string) as float {
     def lf as forensics.LocusFrequencies init locusCounts($fdb, $g.locus);
     def added as float init 0.0;
     if ($allele == $g.a) {
@@ -286,7 +286,7 @@ export func sizeBiasAlleleFrequency(
 export func sizeBiasGenotypeFrequency(
     fdb as forensics.FrequencyDb,
     g as forensics.Genotype,
-    theta as float) {
+    theta as float) as float {
     checkTheta($theta);
     def pa as float init sizeBiasAlleleFrequency($fdb, $g, $g.a);
     def homozygous as bool init forensics.isHomozygous($g);
@@ -311,7 +311,7 @@ export func sizeBiasGenotypeFrequency(
 export func sizeBiasRandomMatchProbability(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
-    theta as float) {
+    theta as float) as float {
     checkProfile($p);
     def out as float init 1.0;
     for (def locus in $p.loci) {
@@ -332,7 +332,7 @@ export func sizeBiasRandomMatchProbability(
 export func log10SizeBiasRandomMatchProbability(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
-    theta as float) {
+    theta as float) as float {
     checkProfile($p);
     def out as float init 0.0;
     for (def locus in $p.loci) {
@@ -355,7 +355,7 @@ export func log10SizeBiasRandomMatchProbability(
 export func sizeBiasLikelihoodRatio(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
-    theta as float) {
+    theta as float) as float {
     def rmp as float init sizeBiasRandomMatchProbability($fdb, $p, $theta);
     # Below 1e-300 the RMP may be subnormal and 1 / rmp past float range; the
     # cut matches likelihoodRatioLowerBound's 1e300.
@@ -394,7 +394,7 @@ export func bayesianFrequency(
     fdb as forensics.FrequencyDb,
     locus as string,
     allele as string,
-    prior as int) {
+    prior as int) as float {
     checkPrior($prior);
     return posteriorMean(locusCounts($fdb, $locus), $allele, $prior);
 }
@@ -448,7 +448,7 @@ export func bayesianRandomMatchProbability(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
     theta as float,
-    prior as int) {
+    prior as int) as float {
     checkProfile($p);
     checkTheta($theta);
     checkPrior($prior);
@@ -474,7 +474,7 @@ export func log10BayesianRandomMatchProbability(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
     theta as float,
-    prior as int) {
+    prior as int) as float {
     checkProfile($p);
     checkTheta($theta);
     checkPrior($prior);
@@ -501,7 +501,7 @@ export func bayesianLikelihoodRatio(
     fdb as forensics.FrequencyDb,
     p as forensics.Profile,
     theta as float,
-    prior as int) {
+    prior as int) as float {
     def rmp as float init bayesianRandomMatchProbability($fdb, $p, $theta, $prior);
     if ($rmp < 1e-300) {
         fail("profile '" + $p.id + "' has a random match probability below 1e-300, its " +
@@ -810,7 +810,7 @@ export func log10RmpQuantiles(
     prior as int,
     quantiles as list of float,
     draws as int,
-    seed as int) {
+    seed as int) as list of float {
     if (len($quantiles) == 0) {
         fail("no quantiles requested");
     }
@@ -851,7 +851,7 @@ export func likelihoodRatioLowerBound(
     prior as int,
     level as float,
     draws as int,
-    seed as int) {
+    seed as int) as float {
     def q as list of float init log10RmpQuantiles(
         $fdb,
         $p,
@@ -1000,7 +1000,7 @@ func describe(band as int, first as bool) {
  * @return {VerbalEquivalent} the band, its wording and its bounds
  * @throws {Error} kind "reporting" if `lr` is not positive
  */
-export func verbalEquivalent(lr as float) {
+export func verbalEquivalent(lr as float) as VerbalEquivalent {
     if ($lr <= 0.0) {
         fail("a likelihood ratio must be positive for the verbal scale, got {$lr}");
     }
@@ -1017,7 +1017,7 @@ export func verbalEquivalent(lr as float) {
  * @param log10Lr {float} log10 of the likelihood ratio
  * @return {VerbalEquivalent} the band, its wording and its bounds
  */
-export func verbalEquivalentLog10(log10Lr as float) {
+export func verbalEquivalentLog10(log10Lr as float) as VerbalEquivalent {
     if ($log10Lr == 0.0) {
         return neutral();
     }

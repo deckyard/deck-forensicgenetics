@@ -162,7 +162,7 @@ func fail(msg as string) {
  * @return {float} the repeat count
  * @throws {Error} kind "forensicgenetics" if the label is not numeric
  */
-export func alleleValue(allele as string) {
+export func alleleValue(allele as string) as float {
     if (not isNumericAllele($allele)) {
         fail("allele '" + $allele + "' has no numeric repeat count");
     }
@@ -175,7 +175,7 @@ export func alleleValue(allele as string) {
  * @param allele {string} the allele label
  * @return {bool} true if `alleleValue` would succeed
  */
-export func isNumericAllele(allele as string) {
+export func isNumericAllele(allele as string) as bool {
     if (len($allele) == 0) {
         return false;
     }
@@ -264,7 +264,7 @@ func distinct(xs as list of string) {
  * @param name {string} the population or dataset label
  * @return {FrequencyDb} a database with no loci
  */
-export func db(name as string) {
+export func db(name as string) as FrequencyDb {
     return FrequencyDb{name: $name, loci: {}};
 }
 
@@ -313,7 +313,7 @@ export func withLocus(
     fdb as FrequencyDb,
     locus as string,
     n as int,
-    freqs as map of string to float) {
+    freqs as map of string to float) as FrequencyDb {
     checkLocus($locus, $n, $freqs);
     def out as FrequencyDb init $fdb;
     $out.loci[$locus] = LocusFrequencies{locus: $locus, n: $n, alleles: $freqs};
@@ -358,7 +358,7 @@ func addObservedCounts(counts as map of string to float, lf as LocusFrequencies)
  *   share no locus, or when an input has `n == 0` at a shared locus (its
  *   frequencies carry no counts to pool)
  */
-export func combineFrequencies(dbs as list of FrequencyDb, name as string) {
+export func combineFrequencies(dbs as list of FrequencyDb, name as string) as FrequencyDb {
     if (len($dbs) == 0) {
         fail("combineFrequencies needs at least one database");
     }
@@ -417,7 +417,7 @@ export func combineFrequencies(dbs as list of FrequencyDb, name as string) {
  * @param fdb {FrequencyDb} the database
  * @return {list of string} the locus names
  */
-export func loci(fdb as FrequencyDb) {
+export func loci(fdb as FrequencyDb) as list of string {
     return maps.keys($fdb.loci);
 }
 
@@ -427,7 +427,7 @@ export func loci(fdb as FrequencyDb) {
  * @param locus {string} the locus name
  * @return {bool} true if the locus is present
  */
-export func hasLocus(fdb as FrequencyDb, locus as string) {
+export func hasLocus(fdb as FrequencyDb, locus as string) as bool {
     return maps.has($fdb.loci, $locus);
 }
 
@@ -438,7 +438,7 @@ export func hasLocus(fdb as FrequencyDb, locus as string) {
  * @return {int} the sample size N; 0 if unknown
  * @throws {Error} kind "forensicgenetics" if the database has no such locus
  */
-export func sampleSize(fdb as FrequencyDb, locus as string) {
+export func sampleSize(fdb as FrequencyDb, locus as string) as int {
     return lookup($fdb, $locus).n;
 }
 
@@ -461,7 +461,7 @@ func lookup(fdb as FrequencyDb, locus as string) {
  * @return {float} the floor, or 0.0 when N is unknown
  * @throws {Error} kind "forensicgenetics" if the database has no such locus
  */
-export func minFrequency(fdb as FrequencyDb, locus as string) {
+export func minFrequency(fdb as FrequencyDb, locus as string) as float {
     return alleleFloor(lookup($fdb, $locus).n);
 }
 
@@ -487,7 +487,7 @@ func alleleFloor(n as int) {
  * @throws {Error} kind "forensicgenetics" if the database has no such locus, or
  *   if the allele is unlisted at a locus with `n == 0`
  */
-export func alleleFrequency(fdb as FrequencyDb, locus as string, allele as string) {
+export func alleleFrequency(fdb as FrequencyDb, locus as string, allele as string) as float {
     def lf as LocusFrequencies init lookup($fdb, $locus);
     def p as float init 0.0;
     if (maps.has($lf.alleles, $allele)) {
@@ -521,7 +521,7 @@ export func alleleFrequency(fdb as FrequencyDb, locus as string, allele as strin
  * @return {Genotype} the canonical genotype
  * @throws {Error} kind "forensicgenetics" on an empty locus name or allele label
  */
-export func genotype(locus as string, a as string, b as string) {
+export func genotype(locus as string, a as string, b as string) as Genotype {
     if (len($locus) == 0) {
         fail("locus name must not be empty");
     }
@@ -539,7 +539,7 @@ export func genotype(locus as string, a as string, b as string) {
  * @param g {Genotype} the genotype to test
  * @return {bool} true for a homozygote
  */
-export func isHomozygous(g as Genotype) {
+export func isHomozygous(g as Genotype) as bool {
     return $g.a == $g.b;
 }
 
@@ -549,7 +549,7 @@ export func isHomozygous(g as Genotype) {
  * @param g {Genotype} the genotype to read
  * @return {list of string} the distinct allele labels, in canonical order
  */
-export func alleles(g as Genotype) {
+export func alleles(g as Genotype) as list of string {
     if (isHomozygous($g)) {
         return [$g.a];
     }
@@ -566,7 +566,7 @@ export func alleles(g as Genotype) {
  * @return {Profile} the profile
  * @throws {Error} kind "forensicgenetics" if a locus appears twice
  */
-export func profile(id as string, genotypes as list of Genotype) {
+export func profile(id as string, genotypes as list of Genotype) as Profile {
     def out as Profile init Profile{id: $id, loci: {}};
     for (def g in $genotypes) {
         if (maps.has($out.loci, $g.locus)) {
@@ -584,7 +584,7 @@ export func profile(id as string, genotypes as list of Genotype) {
  * @param g {Genotype} the genotype to set
  * @return {Profile} the updated copy
  */
-export func withGenotype(p as Profile, g as Genotype) {
+export func withGenotype(p as Profile, g as Genotype) as Profile {
     def out as Profile init $p;
     $out.loci[$g.locus] = $g;
     return $out;
@@ -595,7 +595,7 @@ export func withGenotype(p as Profile, g as Genotype) {
  * @param p {Profile} the profile to read
  * @return {list of string} the locus names
  */
-export func profileLoci(p as Profile) {
+export func profileLoci(p as Profile) as list of string {
     return maps.keys($p.loci);
 }
 
@@ -605,7 +605,7 @@ export func profileLoci(p as Profile) {
  * @param locus {string} the locus name
  * @return {bool} true if typed there
  */
-export func hasGenotype(p as Profile, locus as string) {
+export func hasGenotype(p as Profile, locus as string) as bool {
     return maps.has($p.loci, $locus);
 }
 
@@ -616,7 +616,7 @@ export func hasGenotype(p as Profile, locus as string) {
  * @return {Genotype} the genotype
  * @throws {Error} kind "forensicgenetics" if the profile is not typed at that locus
  */
-export func genotypeAt(p as Profile, locus as string) {
+export func genotypeAt(p as Profile, locus as string) as Genotype {
     if (not maps.has($p.loci, $locus)) {
         fail("profile '" + $p.id + "' has no genotype at locus '" + $locus + "'");
     }
@@ -633,7 +633,7 @@ export func genotypeAt(p as Profile, locus as string) {
  * @param p {Profile} the profile to compare
  * @return {list of string} the shared locus names
  */
-export func commonLoci(fdb as FrequencyDb, p as Profile) {
+export func commonLoci(fdb as FrequencyDb, p as Profile) as list of string {
     def out as list of string init [];
     for (def locus in $p.loci) {
         if (maps.has($fdb.loci, $locus)) {
@@ -650,7 +650,7 @@ export func commonLoci(fdb as FrequencyDb, p as Profile) {
  * @return {Profile} the restricted profile
  * @throws {Error} kind "forensicgenetics" if the profile is not typed at a named locus
  */
-export func restrict(p as Profile, keep as list of string) {
+export func restrict(p as Profile, keep as list of string) as Profile {
     def out as Profile init Profile{id: $p.id, loci: {}};
     for (def locus in $keep) {
         $out.loci[$locus] = genotypeAt($p, $locus);
@@ -691,7 +691,7 @@ func checkTheta(theta as float) {
  * @throws {Error} kind "forensicgenetics" on an out-of-range theta or a locus the
  *   database does not cover
  */
-export func genotypeFrequency(fdb as FrequencyDb, g as Genotype, theta as float) {
+export func genotypeFrequency(fdb as FrequencyDb, g as Genotype, theta as float) as float {
     checkTheta($theta);
     def t as float init $theta;
     def den as float init (1.0 + $t) * (1.0 + 2.0 * $t);
@@ -732,7 +732,7 @@ func atMostOne(p as float) {
  * @throws {Error} kind "forensicgenetics" on an empty profile, an out-of-range theta,
  *   or a locus the database does not cover
  */
-export func randomMatchProbability(fdb as FrequencyDb, p as Profile, theta as float) {
+export func randomMatchProbability(fdb as FrequencyDb, p as Profile, theta as float) as float {
     if (len($p.loci) == 0) {
         fail("profile '" + $p.id + "' has no genotypes");
     }
@@ -754,7 +754,7 @@ export func randomMatchProbability(fdb as FrequencyDb, p as Profile, theta as fl
  * @throws {Error} kind "forensicgenetics" on an empty profile, an out-of-range theta,
  *   or a locus the database does not cover
  */
-export func log10RandomMatchProbability(fdb as FrequencyDb, p as Profile, theta as float) {
+export func log10RandomMatchProbability(fdb as FrequencyDb, p as Profile, theta as float) as float {
     if (len($p.loci) == 0) {
         fail("profile '" + $p.id + "' has no genotypes");
     }
@@ -778,7 +778,7 @@ export func log10RandomMatchProbability(fdb as FrequencyDb, p as Profile, theta 
  * @throws {Error} kind "forensicgenetics" as for `randomMatchProbability`, or
  *   if the RMP is below `1e-308` (the ratio would exceed the float range)
  */
-export func matchLikelihoodRatio(fdb as FrequencyDb, p as Profile, theta as float) {
+export func matchLikelihoodRatio(fdb as FrequencyDb, p as Profile, theta as float) as float {
     def rmp as float init randomMatchProbability($fdb, $p, $theta);
     return reciprocalLR($rmp, $p.id, "; take -log10RandomMatchProbability as the log10 LR");
 }
@@ -827,7 +827,7 @@ export func randomMatchProbabilityAcross(
     dbs as list of FrequencyDb,
     weights as list of float,
     p as Profile,
-    theta as float) {
+    theta as float) as float {
     def nd as int init len($dbs);
     def nw as int init len($weights);
     if ($nd == 0) {
@@ -871,7 +871,7 @@ export func matchLikelihoodRatioAcross(
     dbs as list of FrequencyDb,
     weights as list of float,
     p as Profile,
-    theta as float) {
+    theta as float) as float {
     def rmp as float init randomMatchProbabilityAcross($dbs, $weights, $p, $theta);
     return reciprocalLR($rmp, $p.id, "");
 }
@@ -886,7 +886,7 @@ export func matchLikelihoodRatioAcross(
  * @return {Mixture} the mixture
  * @throws {Error} kind "forensicgenetics" if a locus lists no alleles
  */
-export func mixture(id as string, observed as map of string to list of string) {
+export func mixture(id as string, observed as map of string to list of string) as Mixture {
     def out as Mixture init Mixture{id: $id, loci: {}};
     for (def locus in $observed) {
         def seen as list of string init distinct($observed[$locus]);
@@ -903,7 +903,7 @@ export func mixture(id as string, observed as map of string to list of string) {
  * @param m {Mixture} the mixture to read
  * @return {list of string} the locus names
  */
-export func mixtureLoci(m as Mixture) {
+export func mixtureLoci(m as Mixture) as list of string {
     return maps.keys($m.loci);
 }
 
@@ -921,7 +921,10 @@ export func mixtureLoci(m as Mixture) {
  * @throws {Error} kind "forensicgenetics" on an empty allele list or a locus the
  *   database does not cover
  */
-export func inclusionProbability(fdb as FrequencyDb, locus as string, observed as list of string) {
+export func inclusionProbability(
+    fdb as FrequencyDb,
+    locus as string,
+    observed as list of string) as float {
     def seen as list of string init distinct($observed);
     if (len($seen) == 0) {
         fail("locus '" + $locus + "': no observed alleles");
@@ -944,7 +947,10 @@ export func inclusionProbability(fdb as FrequencyDb, locus as string, observed a
  * @return {float} the probability of exclusion
  * @throws {Error} kind "forensicgenetics" as for `inclusionProbability`
  */
-export func exclusionProbability(fdb as FrequencyDb, locus as string, observed as list of string) {
+export func exclusionProbability(
+    fdb as FrequencyDb,
+    locus as string,
+    observed as list of string) as float {
     return 1.0 - inclusionProbability($fdb, $locus, $observed);
 }
 
@@ -957,7 +963,7 @@ export func exclusionProbability(fdb as FrequencyDb, locus as string, observed a
  * @throws {Error} kind "forensicgenetics" on an empty mixture or a locus the database
  *   does not cover
  */
-export func cpi(fdb as FrequencyDb, m as Mixture) {
+export func cpi(fdb as FrequencyDb, m as Mixture) as float {
     if (len($m.loci) == 0) {
         fail("mixture '" + $m.id + "' has no loci");
     }
@@ -976,7 +982,7 @@ export func cpi(fdb as FrequencyDb, m as Mixture) {
  * @return {float} the combined probability of exclusion
  * @throws {Error} kind "forensicgenetics" as for `cpi`
  */
-export func cpe(fdb as FrequencyDb, m as Mixture) {
+export func cpe(fdb as FrequencyDb, m as Mixture) as float {
     return 1.0 - cpi($fdb, $m);
 }
 
@@ -991,7 +997,7 @@ export func cpe(fdb as FrequencyDb, m as Mixture) {
  * @return {bool} false as soon as one locus excludes the profile
  * @throws {Error} kind "forensicgenetics" if the profile and mixture share no locus
  */
-export func isIncluded(p as Profile, m as Mixture) {
+export func isIncluded(p as Profile, m as Mixture) as bool {
     def compared as int init 0;
     for (def locus in $m.loci) {
         if (maps.has($p.loci, $locus)) {
