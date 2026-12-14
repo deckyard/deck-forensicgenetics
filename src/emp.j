@@ -227,7 +227,7 @@ func entryProblem(e as EmpEntry) {
 # ascending by (position, insertion), each of a known kind, a deletion without
 # a base. Two canonical lists name the same designations exactly when they are
 # equal, so they compare without the call into lineage, whose argument copies
-# were most of the time of counting.
+# would be most of the time of counting.
 func canonical(ds as list of lineage.Difference) {
     for (def i in 0..len($ds)) {
         def kind as string init $ds[$i].kind;

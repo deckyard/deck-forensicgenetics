@@ -354,10 +354,10 @@ func testRestrictDbAndMissingInDb() {
     testing.assertEqual(missingInDb(messyDb(), customPanel("x", ["TH01", "D8S1179"])), []);
 }
 
-# --- regressions from the casework review -----------------------------------
+# --- locus name collisions --------------------------------------------------
 
 func missingWithProfileCollision() {
-    # TH01 and THO1 are one locus; missingInProfile used to keep the last and
+    # TH01 and THO1 are one locus; missingInProfile must not keep the last and
     # report the panel covered.
     def p as forensics.Profile init forensics.profile(
         "P",

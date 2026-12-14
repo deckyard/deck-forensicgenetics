@@ -780,7 +780,7 @@ func testLiteralRelationshipsAreValidated() {
     testing.assertThrows("literalAlternative", "xstr");
 }
 
-# --- round 2 ----------------------------------------------------------------
+# --- overflow and non-numeric alleles ---------------------------------------
 
 # tinyCase: 20 loci, allele "1" at 1e-20 with no floor (N = 0); everyone is 1
 # (1/1 for women). Maternal half-brothers share the mother's X with
@@ -869,7 +869,7 @@ func nonNumericFatherDuo() {
         kinship.DEFAULT_MUTATION);
 }
 
-# kinship.mutationProbability's "kinship" error used to escape.
+# kinship.mutationProbability's "kinship" error does not escape.
 func testNonNumericAlleleUnderMutationThrowsXstr() {
     testing.assertThrows("nonNumericFatherTrio", "xstr");
     testing.assertThrows("nonNumericFatherDuo", "xstr");

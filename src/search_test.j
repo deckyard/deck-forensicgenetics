@@ -309,7 +309,7 @@ func familialEmptyQuery() {
 func familialOverflow() {
     # n = 0 table, alleles 10 and 11 at 1e-5 at 40 loci. IDENTICAL against
     # itself: 1 / (2 · 1e-5 · 1e-5) = 5e9 per locus, 5e9^40 ≈ 9e388, past
-    # 1.8e308. Before the guard this was a runtime overflow.
+    # 1.8e308, a runtime overflow without the guard.
     def fdb as forensics.FrequencyDb init forensics.db("rare");
     def gs as list of forensics.Genotype init [];
     for (def i in 0..40) {

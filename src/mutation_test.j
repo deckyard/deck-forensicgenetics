@@ -1060,8 +1060,8 @@ func stepwisePointZeroLabel() {
 }
 
 func stepwiseTypedPointZero() {
-    # "10" and the typed "10.0" are one repeat value: before the check they
-    # were two alleles 0 steps apart, and "10" -> "10.0" took 90% of the rate.
+    # "10" and the typed "10.0" are one repeat value, not two alleles 0 steps
+    # apart with "10" -> "10.0" taking 90% of the rate.
     def la as LocusAlleles init locusAlleles(fixture(), "L", ["10.0"], 0.0);
     mutationMatrix(stepwiseModel(0.002, 0.1), $la);
 }
@@ -1130,7 +1130,7 @@ func testStepwiseLabelAndRangeChecks() {
     near(at($m, "10", "11"), 0.002);
 }
 
-# --- round 2 ----------------------------------------------------------------
+# --- edge cases -------------------------------------------------------------
 
 # FamiliasLocus: microgroup <- round((v - round(v)) * 10), R's round taking
 # halves to even. round(14.5) = 14 and round(16.5) = 16 give class 5;
@@ -1178,8 +1178,9 @@ func literalNegativeRate2() {
     mutationMatrix($s, allelesL(0.0));
 }
 
-# A `MutationSpec` literal used to fall through to the identity when its rate
-# was not positive, whatever the model name or the rate's sign.
+# A `MutationSpec` literal is validated, and does not fall through to the
+# identity when its rate is not positive, whatever the model name or the
+# rate's sign.
 func testLiteralSpecsAreValidated() {
     for (def f in [
         "literalNegativeRate",
@@ -1202,7 +1203,8 @@ func hugeRepeatValue() {
         locusAlleles($db, "T", ["99999999999999999999"], 0.0));
 }
 
-# 1e20 does not fit math.round's int: the error was kind "runtime".
+# 1e20 does not fit math.round's int: the error is kind "mutation", not
+# "runtime".
 func testHugeRepeatValueThrowsMutation() {
     testing.assertThrows("hugeRepeatValue", "mutation");
 }

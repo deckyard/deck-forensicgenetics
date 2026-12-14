@@ -469,7 +469,7 @@ func testHwePermutationManyAllelesStaysSmall() {
     # 1000 heterozygotes over 2000 distinct alleles. Every allele occurs once,
     # so every re-pairing is again 1000 distinct heterozygotes, as probable as
     # the observed table: r = B and p = 1 exactly. The dense k x k count table
-    # (4e6 cells) used to exhaust memory here.
+    # (4e6 cells) would exhaust memory here.
     def gs as list of forensics.Genotype init [];
     for (def i in 0..1000) {
         $gs[] = gl("W", "{2 * $i + 1000}", "{2 * $i + 1001}");

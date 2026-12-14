@@ -462,7 +462,7 @@ func testPriorMustBeStrictlyInsideTheUnitInterval() {
     testing.assertThrows("priorOfZero", "kinship");
 }
 
-# --- regressions from the validation audit ----------------------------------
+# --- input validation -------------------------------------------------------
 
 # A locus the people are all typed at but the table does not cover must not be
 # dropped: it may be the one locus that excludes. Here X is exactly that - a
@@ -952,7 +952,7 @@ func testThetaVariantsNeverDropAnUncoveredLocus() {
     testing.assertThrows("duoOverAnUncoveredLocus", "kinship");
 }
 
-# --- review fixes -------------------------------------------------------------
+# --- edge cases ---------------------------------------------------------------
 
 func testMutationStepsUseTheExactLabelDifference() {
     # 32.3 - 13.8 is exactly 18.5, which rounds half up to 19 steps:
@@ -1004,8 +1004,8 @@ func kinshipLrThetaPastTheFloatRange() {
 
 func testKinshipLrPastTheFloatRangeHasALog10Form() {
     # IDENTICAL against UNRELATED for a shared 10/10: 1 / p10^2 = 1.6e7 per
-    # locus, log10 = 7.20411998..., so 44 loci are 10^317 (before the fix: a
-    # runtime float-overflow error).
+    # locus, log10 = 7.20411998..., so 44 loci are 10^317 (not a runtime
+    # float-overflow error).
     testing.assertThrows("kinshipLrPastTheFloatRange", "kinship");
     def a as forensics.Profile init farProfile("P", 44, "10", "10");
     def b as forensics.Profile init farProfile("Q", 44, "10", "10");
@@ -1073,7 +1073,7 @@ func testPaternityIndicesPastTheFloatRangeThrowTheirOwnKind() {
     testing.assertThrows("duoPastTheFloatRange", "kinship");
 }
 
-# --- round 2 review fixes ---------------------------------------------------
+# --- literal validation -----------------------------------------------------
 
 # messageOf runs a named function and returns its error message, "" if none.
 func messageOf(name as string) {

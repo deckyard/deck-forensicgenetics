@@ -674,7 +674,7 @@ export func independentModel(db as forensics.FrequencyDb) as XFrequencies {
 
 /**
  * A copy of the model with a linkage group added: its loci are then scored
- * together, from its haplotype table, and no longer from `db`.
+ * together, from its haplotype table, not from `db`.
  * @param xf {XFrequencies} the model
  * @param group {LinkageGroup} the group to add
  * @return {XFrequencies} the updated copy

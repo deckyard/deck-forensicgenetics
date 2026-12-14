@@ -303,13 +303,13 @@ func alignZeroStart() {
 }
 
 func alignPastMaxPosition() {
-    # the last base would be 999999 + 3 = 1000002; before the check this
-    # emitted 1000000G, which parseDifference rejects
+    # the last base would be 999999 + 3 = 1000002; unchecked, this would
+    # emit 1000000G, which parseDifference rejects
     align("ACGT", "AGGT", 999999);
 }
 
 func fromAtMaxInt() {
-    # before the check: a runtime integer overflow computing the range end
+    # unchecked: a runtime integer overflow computing the range end
     mtHaplotypeFrom("S", "ACGT", "ACGT", 9223372036854775807);
 }
 
@@ -391,7 +391,7 @@ func testYComparisonValidatesItsInput() {
     testing.assertThrows("yNegativeSteps", "lineage");
 }
 
-# --- regressions from the validation audit ----------------------------------
+# --- input validation -------------------------------------------------------
 
 func positionPastTheSortWidth() {
     parseDifference("1234567G");
@@ -421,7 +421,7 @@ func buildWithANonNumericAllele() {
 }
 
 func buildWithAHugeAllele() {
-    # 400 digits: before the cap, a runtime toFloat failure
+    # 400 digits: uncapped, a runtime toFloat failure
     yHaplotype("bad", {"DYS19": strings.replicate("9", 400)});
 }
 
@@ -637,7 +637,7 @@ func testYMultiCopyAcceptsASlash() {
     testing.assertTrue(yMatches(yA(), $b));
 }
 
-# --- regressions from the casework review -----------------------------------
+# --- banded alignment -------------------------------------------------------
 
 # parkMiller is a Park-Miller generator private to these tests, so the
 # sequences below do not depend on math.rand's algorithm.

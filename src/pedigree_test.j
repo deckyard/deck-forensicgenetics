@@ -411,7 +411,7 @@ func testLoopedPedigreeIsRejectedAtLikelihoodTime() {
     testing.assertFalse(isSimple(consanguineousPedigree()));
 }
 
-# --- regressions from the validation audit ----------------------------------
+# --- input validation -------------------------------------------------------
 
 func likelihoodWithAWrongLocusGenotype() {
     def p as Pedigree init withFounder(pedigree("p"), "A", "m");
@@ -619,11 +619,11 @@ func testAnEmptyProfileIsNotTyped() {
     testing.assertEqual(typedMembers(trioPedigree(), $profiles), []);
 }
 
-# --- review fixes -------------------------------------------------------------
+# --- edge cases ---------------------------------------------------------------
 
 func testAFlooredSumOfExactlyOneIsAccepted() {
     # .05 + .55 + .3 + .1 is 1 but adds up to 1.0000000000000002 in floats,
-    # which was refused as past 1. Two unrelated typed founders:
+    # which must not be refused as past 1. Two unrelated typed founders:
     #   2 * .05 * .55 * 2 * .3 * .1 = .055 * .06 = .0033
     def db as forensics.FrequencyDb init forensics.withLocus(
         forensics.db("t"),
@@ -703,7 +703,7 @@ func pedigreeLrPastTheFloatRange() {
 }
 
 func testPedigreeLrPastTheFloatRangeHasALog10Form() {
-    # Before the fix: a runtime float-overflow error.
+    # Not a runtime float-overflow error.
     testing.assertThrows("pedigreeLrPastTheFloatRange", "pedigree");
     def profiles as map of string to forensics.Profile init {
         "AF": farProfile("AF", 100, "10", "10"),
@@ -727,7 +727,7 @@ func testLog10PedigreeLrRefusesAnExclusion() {
     testing.assertThrows("log10PedigreeLrOfAnExclusion", "pedigree");
 }
 
-# --- round 2 review fixes ---------------------------------------------------
+# --- literal validation -----------------------------------------------------
 
 # literalTrio is the trio as a Pedigree literal, with CH's parents as given.
 func literalTrio(father as string, mother as string) {

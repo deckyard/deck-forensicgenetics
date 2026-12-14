@@ -300,7 +300,7 @@ func testMixtureRejectsEmptyLocus() {
     testing.assertThrows("emptyMixtureLocus", "forensicgenetics");
 }
 
-# --- regressions from the validation audit ----------------------------------
+# --- input validation -------------------------------------------------------
 
 func tableSummingWellPastOne() {
     withLocus(db("broken"), "X", 100, {"1": 0.9, "2": 0.9, "3": 0.9});
@@ -561,7 +561,7 @@ func testNonNumericOrderIsLexicographicEitherWay() {
     testing.assertTrue(isHomozygous(genotype("AMEL", "X", "X")));
 }
 
-# --- review fixes -------------------------------------------------------------
+# --- edge cases ---------------------------------------------------------------
 
 func testEqualRepeatCountsOrderTheSameEitherWay() {
     # "15" and "15.0" are different labels with one repeat count: the order
@@ -594,7 +594,7 @@ func poolWithOneMissingSampleSize() {
 }
 
 func testPoolingNamesTheInputWithoutASampleSize() {
-    # Before the fix: "allele '16': frequency must be in (0, 1]".
+    # Not "allele '16': frequency must be in (0, 1]".
     testing.assertThrows("poolWithOneMissingSampleSize", "forensicgenetics");
     def caught as string init "";
     try {
@@ -634,7 +634,7 @@ func matchLrAcrossPastTheFloatRange() {
 }
 
 func testAMatchLrPastTheFloatRangeThrowsItsOwnKind() {
-    # Before the fix: a runtime float-overflow error.
+    # Not a runtime float-overflow error.
     testing.assertThrows("matchLrPastTheFloatRange", "forensicgenetics");
     testing.assertThrows("matchLrAcrossPastTheFloatRange", "forensicgenetics");
     near(

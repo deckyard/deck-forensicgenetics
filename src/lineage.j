@@ -377,7 +377,7 @@ export func mtHaplotype(id as string, ranges as list of string, text as string) 
     # After sorting, a repeated or conflicting designation (263G 263G, 263G
     # 263A, 263G 263d) sits next to its twin. Either would count twice in
     # mtDistance, so it is an input error. The fields are compared directly:
-    # two sort keys per difference were a third of the time of this call.
+    # two sort keys per difference would be a third of the time of this call.
     for (def i in 0..len($sorted)) {
         if ($i > 0 and $sorted[$i].position == $sorted[$i - 1].position and
             $sorted[$i].insertion == $sorted[$i - 1].insertion) {
@@ -397,7 +397,7 @@ func sortKey(d as Difference) {
 
 func pad(s as string, width as int) {
     # One repeat, not a prepend per digit: mtHaplotype pads two keys per
-    # difference, and the loop was most of the time of reading an EMP file.
+    # difference, and a loop would be most of the time of reading an EMP file.
     if (len($s) >= $width) {
         return $s;
     }
@@ -853,7 +853,7 @@ func traceback(
 # and the run now covers c+1 .. c+k. A run that reaches the next run merges
 # with it. One left-to-right pass does every move: the output is built in a
 # list, the pending run is only a count, and each column is written once, so
-# the cost is linear in the alignment length (a swap-until-stable loop was
+# the cost is linear in the alignment length (a swap-until-stable loop is
 # O(gaps * distance moved): 22 s for 5000 bases against one).
 func shiftGapsRight(a as string, b as string) {
     def x as list of string init strings.chars($a);

@@ -456,7 +456,7 @@ func typedWithOtherGenotype() {
 
 func typedWithOtherGenotypeSameLabels() {
     # 11/12 against 10/12: every allele of the known is among the labels, so
-    # before the check this ran and conditioned θ on the wrong genotype
+    # unchecked this would run and condition θ on the wrong genotype
     def h as Hypothesis init hypothesis("H", [person("S", "11", "12")], [0.0], 1, 0.0);
     evidenceProbability(
         fixture(),
