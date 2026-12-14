@@ -40,7 +40,7 @@ the [Cheatsheet](cheatsheet.md#pedigree).
   [Limitations](../project/limitations.md#peeling-slows-as-observed-alleles-accumulate).
 
 Guide: [General pedigrees](../casework/pedigrees.md). Formulae:
-[Pedigree likelihood](../project/formulae.md#pedigree-likelihood).
+[Pedigree likelihood](../project/formulae-kinship.md#pedigree-likelihood).
 
 ## Errors
 

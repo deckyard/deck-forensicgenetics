@@ -75,7 +75,7 @@ not mutate. `duoPaternityIndex` uses the paternal model only.
 
 `aabb2003Counts` is the AABB 2003 summary of apparent mutations in paternity
 testing at 18 loci, as NIST STRBase published it (source and date in
-[Formulae and sources](../project/formulae.md#published-mutation-counts)).
+[Formulae and sources](../project/formulae-mutation.md#published-mutation-counts)).
 `aabb2003Rates` turns it into rates:
 
 | `which` | Rate | Caveat |

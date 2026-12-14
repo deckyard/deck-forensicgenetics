@@ -124,7 +124,7 @@ At one locus, with `E` the observed alleles:
   hypothesis (`mixture.conditioningProfiles(hp, hd)`).
 
 `LR = Π over loci of P(E | Hp) / P(E | Hd)`. Formulae and sources:
-[Formulae](../project/formulae.md#mixtures-semi-continuous-likelihood-ratio).
+[Formulae](../project/formulae-mixtures.md#mixtures-semi-continuous-likelihood-ratio).
 
 ### Checks the model passes
 
@@ -183,4 +183,4 @@ Hd the unknown can carry it. At `d = 0` the suspect is excluded at D3S1358.
 - One drop-out probability per contributor, the same at every locus.
 - Relatives as alternative contributors are not modelled.
 
-See [Limitations](../project/limitations.md#mixtures-stop-at-the-semi-continuous-lr).
+See [Limitations](../project/statistical-scope.md#mixtures-stop-at-the-semi-continuous-lr).

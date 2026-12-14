@@ -31,6 +31,7 @@
 # API reference
 
 - [Cheatsheet](reference/cheatsheet.md)
+- [Modules](reference/modules.md)
 - [forensicgenetics](reference/forensicgenetics.md)
 - [kinship](reference/kinship.md)
 - [pedigree](reference/pedigree.md)
@@ -47,6 +48,21 @@
 # The project
 
 - [Formulae and sources](project/formulae.md)
+
+- [Match probability](project/formulae-match.md)
+
+- [Mixtures](project/formulae-mixtures.md)
+
+- [Kinship and paternity](project/formulae-kinship.md)
+
+- [Mutation models](project/formulae-mutation.md)
+
+- [Lineage markers](project/formulae-lineage.md)
+
+- [Population statistics](project/formulae-population.md)
+
+- [X-chromosomal STRs](project/formulae-xstr.md)
 - [Limitations](project/limitations.md)
+- [Statistical scope](project/statistical-scope.md)
 - [Testing and contributing](project/testing.md)
 - [Design](design.md)

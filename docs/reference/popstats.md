@@ -46,7 +46,7 @@ struct fields are in the [Cheatsheet](cheatsheet.md#popstats).
   `seed`. A pair with fewer than two individuals, or one genotype at either
   locus, gets 1.0. No multiple-testing correction is applied.
 
-Formulae: [Population statistics](../project/formulae.md#population-statistics).
+Formulae: [Population statistics](../project/formulae-population.md#population-statistics).
 Guide: [Population statistics](../concepts/population-statistics.md),
 [Population structure and linkage](../concepts/population-structure.md).
 

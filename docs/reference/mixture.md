@@ -36,7 +36,7 @@ Signatures, constants and the `Hypothesis` fields are in the
   [Limitations](../project/limitations.md#the-mixture-lr-enumerates-genotypes).
 
 Guide: [Mixtures](../casework/mixtures.md#likelihood-ratio-with-drop-out-and-drop-in).
-Formulae: [Formulae and sources](../project/formulae.md#mixtures-semi-continuous-likelihood-ratio).
+Formulae: [Formulae and sources](../project/formulae-mixtures.md#mixtures-semi-continuous-likelihood-ratio).
 
 ## Errors
 

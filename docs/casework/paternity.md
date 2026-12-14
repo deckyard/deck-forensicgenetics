@@ -16,7 +16,7 @@ PI = X / Y
 
 `X` uses the alleged father's transmission probabilities, with mutation; `Y`
 uses population allele frequencies. The full formula is in
-[Formulae and sources](../project/formulae.md#paternity-the-trio-index).
+[Formulae and sources](../project/formulae-kinship.md#paternity-the-trio-index).
 
 ```jennifer
 kinship.paternityIndexAt($db, $motherGt, $childGt, $fatherGt, kinship.NO_MUTATION);
@@ -71,7 +71,7 @@ single-inconsistency case a mutation model explains; several indicate
 exclusion.
 
 The stepwise model (formula in
-[Formulae and sources](../project/formulae.md#stepwise-mutation-model)) gives
+[Formulae and sources](../project/formulae-mutation.md#stepwise-mutation-model)) gives
 `1 - rate` for no change and `rate · (1 - decay) · decay^(k-1) / 2` for a
 `k`-step change in one direction. A microvariant difference below one repeat
 (15 to 15.2) is one step. It applies to the alleged father's transmission
@@ -191,7 +191,7 @@ and gives the product-rule duo index. It multiplies over the loci both carry,
 with the same rule for uncovered loci as the trio. A duo has no maternal
 exclusion and is less informative than the trio; use the trio when the
 mother is typed. Formulae in
-[Formulae and sources](../project/formulae.md#kinship-and-paternity-with-theta).
+[Formulae and sources](../project/formulae-kinship.md#kinship-and-paternity-with-theta).
 
 When the alleged father cannot be typed, the case goes through his relatives:
 see [General pedigrees](pedigrees.md).

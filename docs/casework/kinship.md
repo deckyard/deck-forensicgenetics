@@ -45,7 +45,7 @@ P(Ga, Gb) = k0 · P(Ga) P(Gb) + k1 · T1(Ga, Gb) + k2 · [Ga == Gb] · P(Ga)
 
 `T1` is the probability with one of B's alleles a copy of one of A's and the
 other drawn from the population; its definition is in
-[Formulae and sources](../project/formulae.md#kinship-joint-genotype-probability).
+[Formulae and sources](../project/formulae-kinship.md#kinship-joint-genotype-probability).
 `P(G)` is the Hardy-Weinberg frequency at `θ = 0`; for theta see
 [With theta](#with-theta).
 
@@ -110,7 +110,7 @@ kinship.jointGenotypeProbabilityTheta($db, $ga, $gb, $rel, 0.01);
 Every allele not identical by descent is drawn from one sub-population by
 the Balding-Nichols sampling formula: four draws under IBD 0, three under
 IBD 1, two under IBD 2 (formulae in
-[Formulae and sources](../project/formulae.md#kinship-and-paternity-with-theta)).
+[Formulae and sources](../project/formulae-kinship.md#kinship-and-paternity-with-theta)).
 This is not the theta-0 formula with the NRC II match probability put in for
 `P(G)`, which would leave the IBD-1 term on the product rule. At
 `theta = 0` each variant returns exactly the original's value. Theta must be

@@ -23,7 +23,7 @@ guide is [Mutation models and silent alleles](../casework/mutation-models.md).
 
 `n` and `p` cover the detectable alleles; `S` is their summed frequency
 (`1 - q` with a silent allele). Formulae, the diagonal of each model and the
-PM scaling are in [Formulae and sources](../project/formulae.md#familias-mutation-models).
+PM scaling are in [Formulae and sources](../project/formulae-mutation.md#familias-mutation-models).
 
 ## Conventions
 

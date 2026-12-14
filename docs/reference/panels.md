@@ -25,7 +25,7 @@ the [Cheatsheet](cheatsheet.md#panels).
 | `Investigator IDplex Plus` | 15 | as `Identifiler Plus` | AMEL | QIAGEN handbook |
 
 Full citations: the module docblock and
-[Formulae and sources](../project/formulae.md#kit-panels).
+[Formulae and sources](../project/formulae-population.md#kit-panels).
 
 ## Conventions
 

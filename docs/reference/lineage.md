@@ -34,7 +34,7 @@ constants and struct fields are in the [Cheatsheet](cheatsheet.md#lineage).
   throw for copy counts or fractional parts.
 
 Guide: [Lineage markers](../casework/lineage.md). Formulae:
-[Lineage markers](../project/formulae.md#lineage-markers).
+[Lineage markers](../project/formulae-lineage.md#lineage-markers).
 
 ## Errors
 

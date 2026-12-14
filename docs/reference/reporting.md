@@ -46,8 +46,8 @@ struct fields are in the [Cheatsheet](cheatsheet.md#reporting).
   mirrored bands below LR = 1 their lower bound (`[0.01, 0.1)`). LRs in
   `(1, 2)`, which the guideline's table does not list, are weak support.
 
-Formulae: [Sampling uncertainty](../project/formulae.md#sampling-uncertainty-of-a-match-probability)
-and [Verbal equivalents](../project/formulae.md#verbal-equivalents-of-a-likelihood-ratio).
+Formulae: [Sampling uncertainty](../project/formulae-match.md#sampling-uncertainty-of-a-match-probability)
+and [Verbal equivalents](../project/formulae-match.md#verbal-equivalents-of-a-likelihood-ratio).
 Guide: [Reporting a match](../casework/reporting.md).
 
 ## Errors

@@ -98,5 +98,5 @@ populations.
 Cost is about pairs × permutations × people: budget the permutation count on
 a large set, and raise it only for pairs near the threshold.
 
-See [Formulae](../project/formulae.md#f-statistics) and the
+See [Formulae](../project/formulae-population.md#f-statistics) and the
 [popstats reference](../reference/popstats.md).

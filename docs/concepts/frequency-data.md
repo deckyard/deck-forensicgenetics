@@ -58,7 +58,7 @@ The core reads no file format. A reader deck imports the core and produces a
 ```jennifer
 import "@skiffyard/strider/" as strider;
 
-def db as forensicgenetics.FrequencyDb init strider.load($xml, "STRidER AT");
+def db as forensicgenetics.FrequencyDb init strider.load($xml, "AUSTRIA", "STRidER AT");
 ```
 
 The deck bundles no reference data. The table in `examples/lib/exampledb.j` is

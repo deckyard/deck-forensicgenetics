@@ -11,7 +11,7 @@ A larger theta gives a larger, more conservative match probability.
 
 `genotypeFrequency` applies NRC II recommendation 4.2, the Balding-Nichols
 sampling formula conditioned on one copy of the genotype already observed. The
-formulae are in [Formulae and sources](../project/formulae.md#single-locus-genotype-frequency);
+formulae are in [Formulae and sources](../project/formulae-match.md#single-locus-genotype-frequency);
 at `θ = 0` they reduce to `pa²` and `2 pa pb`.
 
 ```jennifer
@@ -99,7 +99,7 @@ copy of A's, not a draw) and two under IBD 2. For a trio index, `X` involves no
 population draw at all; `Y` draws the random man's allele given the four
 typed alleles of the mother and the alleged father, with denominator
 `1 + 3θ`. The formulae are in
-[Formulae and sources](../project/formulae.md#kinship-and-paternity-with-theta).
+[Formulae and sources](../project/formulae-kinship.md#kinship-and-paternity-with-theta).
 
 The effect is that a shared allele is less surprising in a structured
 population, so an LR built on sharing a rare allele falls. Two `10/10` people,

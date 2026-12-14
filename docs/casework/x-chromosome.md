@@ -140,4 +140,4 @@ group.
 
 `examples/xstr.j` runs a half-sister question, a daughter trio and duo, and
 the same pair with LG1 as a haplotype, on synthetic numbers. See
-[Limitations](../project/limitations.md#linked-x-strs-are-scored-without-recombination).
+[Limitations](../project/statistical-scope.md#linked-x-strs-are-scored-without-recombination).

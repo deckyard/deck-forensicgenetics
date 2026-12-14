@@ -59,7 +59,7 @@ Out of scope:
   the language. The two places where the interpreter's speed binds use
   built-ins: the Clopper-Pearson bound comes from `stats.proportionCi`,
   and the stationary mutation matrix is solved with `linalg.solve`
-  (interpreted, the cubic loop took 2.3 s at 120 alleles).
+  (the cubic loop is far slower interpreted).
 - **Frequencies are stored as published.** `alleleFrequency` applies the
   `MIN_ALLELE_COUNT / (2N)` floor (5/2N) and a cap of 1 on read. `n == 0`
   means no floor, and an unlisted allele at such a locus throws. `withLocus`
@@ -123,8 +123,7 @@ unless documented otherwise (the X-STR daughter indices rethrow
 number in front). `@skiffyard/strider` relies on the core kind
 `"forensicgenetics"` for `withLocus`.
 
-The caps below throw the generic `Error{kind: "limit"}` (since 0.5.0; they
-were the module's kind before). Ranges on a caller's own parameters
+The caps below throw the generic `Error{kind: "limit"}`. Ranges on a caller's own parameters
 (`MAX_PERMUTATIONS`, `MAX_DRAWS`, theta, rates) and malformed tables
 (`MAX_FREQUENCY_SUM`) are validation and keep the module's kind.
 
@@ -135,7 +134,7 @@ pathological input from running for hours or exhausting memory:
 
 - Mixtures: `MAX_UNKNOWNS` (3), `MAX_LOCUS_ALLELES` (10) and
   `MAX_COMBINATIONS` (250,000 for a whole call, counted before any locus is
-  evaluated; about 7 s).
+  evaluated).
 - Pedigrees: `MAX_PEDIGREE_ALLELES` (20) observed alleles per locus; simple
   pedigrees only (loops are refused). Peeling is iterative, so depth needs no
   cap.
@@ -145,7 +144,7 @@ pathological input from running for hours or exhausting memory:
   full matrix.
 - X-STR: `MAX_GROUP_HETEROZYGOUS_LOCI` (12) per linkage group.
 - EMP files: `MAX_ENTRIES` (200,000) haplotypes per file, several times
-  EMPOP's whole database; reading that many takes about 50 s and 1.4 GB.
+  EMPOP's whole database; reading is linear in the count.
 - Mutation: `MAX_STATIONARY_ALLELES` (200) for the stationary model.
 - Monte Carlo: `MAX_PERMUTATIONS` and `MAX_DRAWS` (1,000,000 each), checked
   as a range on the caller's parameter (module kind).
@@ -184,14 +183,12 @@ Floor `>=0.29.0` for `jennifer` and `jennifer-tiny`, set by
 `decimal.roundWith` (0.29.0); the UTF-8 codec of `encoding.encode`,
 `strings.replicate` and `testing.assertThrowsArgs` need 0.27.0. It uses
 `stats` (the Clopper-Pearson interval) and `linalg` from the built-in libraries. Two of
-`jennifer`'s planned milestones were found here and are worked around in the
-code: M30.3 (borrow nested collections; peeling copied 2.3 GiB on a
-300-generation chain) and M30.8 (borrow through named callbacks; `search`
-copied its whole database per call).
+`jennifer`'s milestones came from costs found here, both at the 0.29.0
+floor: M30.3 (borrow nested collections; peeling copied them on every step
+of a long chain) and M30.8 (borrow through named callbacks; `search` copied
+its whole database per call). The code's workarounds for them remain.
 
-Every call that takes an `emp.EmpFile` copies it across the module
-boundary (the M30 copy-elision work removes this): at 5000 haplotypes about
-10 ms on `jennifer`, 1.7 s on `jennifer-tiny`.
+Passing an `emp.EmpFile` to a function of another module does not copy it.
 
 Two decks depend on this one by tag: `@skiffyard/strider` (`FrequencyDb`
 construction, `MAX_FREQUENCY_SUM`, the core error kind) and `@skiffyard/mitoleaf`

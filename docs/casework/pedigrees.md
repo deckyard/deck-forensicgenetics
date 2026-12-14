@@ -11,7 +11,7 @@ which is exponential if done literally. Elston-Stewart peeling makes it linear
 in the number of people: each branch of the individual/family tree is reduced
 to a vector over the genotypes of the person joining it to the rest, and these
 vectors are passed along the tree's edges. The recursion is in
-[Formulae and sources](../project/formulae.md#pedigree-likelihood).
+[Formulae and sources](../project/formulae-kinship.md#pedigree-likelihood).
 
 - Simple pedigrees only: the individual/family graph must be a forest. Loops
   throw (see [Loops](#loops)).
