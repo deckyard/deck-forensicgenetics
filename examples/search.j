@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # A stain searched against a small reference database: locus names
 # normalised, narrowed to the loci the frequency table covers, a direct search
@@ -68,10 +68,10 @@ func randomPerson(id as string) {
 
 # A full sibling of the donor: at each locus one allele from the donor, the
 # other drawn at random (IBD 1 throughout, a simplification).
-func sibling(id as string, donor as forensics.Profile) {
+func sibling(id as string, donorArg as forensics.Profile) {
     def gs as list of forensics.Genotype init [];
     for (def locus in $loci) {
-        $gs[] = forensics.genotype($locus, $donor.loci[$locus].b, draw($locus));
+        $gs[] = forensics.genotype($locus, $donorArg.loci[$locus].b, draw($locus));
     }
     return forensics.profile($id, $gs);
 }
