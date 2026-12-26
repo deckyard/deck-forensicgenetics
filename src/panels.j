@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * Built-in autosomal STR locus panels - the CODIS and European core sets and
@@ -277,7 +277,8 @@ func catalogue() {
         },
         Panel{
             name: "CODIS20",
-            source: "Hares (2015), Forensic Sci. Int. Genet. 17:33-34; required by the FBI from 2017-01-01",
+            source: "Hares (2015), Forensic Sci. Int. Genet. 17:33-34; required by the FBI from " +
+                "2017-01-01",
             loci: CODIS20,
             otherMarkers: []
         },
@@ -530,12 +531,11 @@ def const CANONICAL as map of string to bool init {
  * A locus name in the deck's canonical spelling.
  *
  * Case, spaces, underscores, hyphens, dots and slashes are ignored, and a
- * GenBank `HUM` prefix is dropped before a known name (`HUMTH01`). Known names map to one spelling: `THO1`
- * and `TH01` to `TH01`; `VWA`, `vWA31` and `HUMVWFA31/A` to `vWA`;
- * `FIBRA` to `FGA`; `CSF1P0` to `CSF1PO`; `PentaD`, `PENTA_D` to `Penta D`
- * (and E); `ACTBP2` to `SE33`; `Amelogenin` to `AMEL`. A D-segment name
- * (`d8s1179`, `DYS391`) is upper-cased. Any other name is returned trimmed but
- * otherwise unchanged, so an unfamiliar locus is never mangled.
+ * GenBank `HUM` prefix is dropped before a known name (`HUMTH01`). Known names map to one spelling:
+ * `THO1` and `TH01` to `TH01`; `VWA`, `vWA31` and `HUMVWFA31/A` to `vWA`; `FIBRA` to `FGA`;
+ * `CSF1P0` to `CSF1PO`; `PentaD`, `PENTA_D` to `Penta D` (and E); `ACTBP2` to `SE33`; `Amelogenin`
+ * to `AMEL`. A D-segment name (`d8s1179`, `DYS391`) is upper-cased. Any other name is returned
+ * trimmed but otherwise unchanged, so an unfamiliar locus is never mangled.
  * @param name {string} the locus name as written
  * @return {string} the canonical name
  * @throws {Error} kind "panels" on an empty or blank name

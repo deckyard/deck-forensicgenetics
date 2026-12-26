@@ -2,11 +2,11 @@
 
 ## Requirements
 
-Jennifer 0.29.0 or newer. Every source file declares the floor, and an older
+Jennifer 0.31.0 or newer. Every source file declares the floor, and an older
 interpreter refuses to load the deck:
 
 ```jennifer
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 ```
 
 The deck has no deck dependencies and runs on both `jennifer` and
@@ -21,7 +21,7 @@ overlays, to `vendor/deckyard/forensicgenetics/`.
 [`jvc`](https://github.com/jennifer-language/jvc) does that:
 
 ```sh
-jvc add @deckyard/forensicgenetics ">=0.8.0"
+jvc add @deckyard/forensicgenetics ">=0.9.0"
 jvc install
 ```
 
@@ -46,7 +46,7 @@ holds one directory `deckyard-forensicgenetics-<version>/` with `src/`, the
 manifest, `README.md` and `LICENSE`:
 
 ```sh
-v=0.8.0
+v=0.9.0
 mkdir -p vendor/deckyard/forensicgenetics
 tar -xzf deckyard-forensicgenetics-$v.tar.gz
 cp deckyard-forensicgenetics-$v/src/*.j vendor/deckyard/forensicgenetics/

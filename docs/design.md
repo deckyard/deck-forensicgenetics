@@ -145,7 +145,8 @@ pathological input from running for hours or exhausting memory:
 - X-STR: `MAX_GROUP_HETEROZYGOUS_LOCI` (12) per linkage group.
 - EMP files: `MAX_ENTRIES` (200,000) haplotypes per file, several times
   EMPOP's whole database; reading is linear in the count.
-- Mutation: `MAX_STATIONARY_ALLELES` (200) for the stationary model.
+- Mutation: `MAX_MATRIX_ALLELES` (1000) per matrix, whose size is quadratic in
+  the alleles; `MAX_STATIONARY_ALLELES` (200) for the stationary model.
 - Monte Carlo: `MAX_PERMUTATIONS` and `MAX_DRAWS` (1,000,000 each), checked
   as a range on the caller's parameter (module kind).
 - Population statistics refuse a locus whose listed frequencies sum below
@@ -179,12 +180,12 @@ rates are placeholders.
 
 ## Dependencies on the interpreter
 
-Floor `>=0.29.0` for `jennifer` and `jennifer-tiny`, set by
-`decimal.roundWith` (0.29.0); the UTF-8 codec of `encoding.encode`,
+Floor `>=0.31.0` for `jennifer` and `jennifer-tiny`, set by
+`decimal.round` with `RoundOptions` (0.31.0); the UTF-8 codec of `encoding.encode`,
 `strings.replicate` and `testing.assertThrowsArgs` need 0.27.0. It uses
 `stats` (the Clopper-Pearson interval) and `linalg` from the built-in libraries. Two of
-`jennifer`'s milestones came from costs found here, both at the 0.29.0
-floor: M30.3 (borrow nested collections; peeling copied them on every step
+`jennifer`'s milestones came from costs found here, both in 0.29.0:
+M30.3 (borrow nested collections; peeling copied them on every step
 of a long chain) and M30.8 (borrow through named callbacks; `search` copied
 its whole database per call). The code's workarounds for them remain.
 

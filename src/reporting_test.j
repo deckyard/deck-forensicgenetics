@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # White-box test overlay for reporting.j. Run with `jennifer test reporting_test.j`.
 #
@@ -661,7 +661,8 @@ func testVerbalStatementsAndBounds() {
     def w as VerbalEquivalent init verbalEquivalent(5.0);
     testing.assertEqual(
         $w.statement,
-        "The forensic findings provide weak support for the first proposition relative to the alternative.");
+        "The forensic findings provide weak support for the first proposition relative to the " +
+            "alternative.");
     near($w.lower, 1.0);
     near($w.upper, 10.0);
     testing.assertFalse($w.lowerInclusive);
@@ -670,7 +671,8 @@ func testVerbalStatementsAndBounds() {
     def s as VerbalEquivalent init verbalEquivalent(500.0);
     testing.assertEqual(
         $s.statement,
-        "The forensic findings provide moderately strong support for the first proposition rather than the alternative.");
+        "The forensic findings provide moderately strong support for the first proposition " +
+            "rather than the alternative.");
     near($s.lower, 100.0);
     near($s.upper, 1000.0);
     def v as VerbalEquivalent init verbalEquivalent(50000.0);
@@ -682,7 +684,8 @@ func testVerbalStatementsAndBounds() {
     def alt as VerbalEquivalent init verbalEquivalent(0.05);
     testing.assertEqual(
         $alt.statement,
-        "The forensic findings provide moderate support for the alternative rather than the first proposition.");
+        "The forensic findings provide moderate support for the alternative rather than the " +
+            "first proposition.");
     near($alt.lower, 0.01);
     near($alt.upper, 0.1);
     testing.assertTrue($alt.lowerInclusive);
