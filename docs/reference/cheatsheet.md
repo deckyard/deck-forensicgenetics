@@ -726,6 +726,7 @@ A likelihood ratio's band on the ENFSI (2015) scale; bounds on the LR scale.
 | `mutation.MODEL_EQUAL` | `string` | `"equal"` | Equal model. |
 | `mutation.MODEL_PROPORTIONAL` | `string` | `"proportional"` | Proportional model. |
 | `mutation.MODEL_STEPWISE` | `string` | `"stepwise"` | Stepwise and extended stepwise. |
+| `mutation.MAX_MATRIX_ALLELES` | `int` | `1000` | Most detectable alleles at a locus under any model. |
 | `mutation.MAX_STATIONARY_ALLELES` | `int` | `200` | Most detectable alleles at a locus under PM. |
 | `mutation.NO_MUTATION` | `MutationSpec` | `MutationSpec{model: "equal", rate: 0.0, range: 1.0, rate2: 0.0, stationary: false, perLocus: {}}` | The identity matrix. |
 | `mutation.MENDELIAN` | `ParentageModel` | `ParentageModel{paternal: NO_MUTATION, maternal: NO_MUTATION, silent: {}}` | No mutation, no silent allele. |

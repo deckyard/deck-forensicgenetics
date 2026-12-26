@@ -26,7 +26,7 @@ constants and struct fields are in the [Cheatsheet](cheatsheet.md#lineage).
   run. No reference is bundled. EMPOP's phylogenetic alignment rules are not
   applied.
 - Y-STR multi-copy loci are written `"11,14"` or `"11/14"` and compared
-  sorted. Only shared loci are compared. Step distances are exact decimal
+  sorted; an empty copy (`"11,"`) throws. Only shared loci are compared. Step distances are exact decimal
   differences; alleles with different fractional parts (`17.2`, `18`) are not
   stepwise neighbours. `mtDistance` merges the two sorted difference lists; a
   struct literal that is unsorted or repeats a key is compared as designation

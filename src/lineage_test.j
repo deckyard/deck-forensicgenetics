@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # White-box test overlay for lineage.j. Run with `jennifer test lineage_test.j`.
 #
@@ -902,4 +902,22 @@ func testMicrovariantsStepOnlyWithinTheirClass() {
     testing.assertTrue(yMatchesWithin($a, yHaplotype("d", {"DYS458": "17.20"}), 0.0));
     testing.assertThrows("trailingDot", "lineage");
     testing.assertThrows("leadingDot", "lineage");
+}
+
+func emptyMiddleCopy() {
+    yHaplotype("q", {"DYS385": "11,,14"});
+}
+
+func emptyLastCopy() {
+    yHaplotype("q", {"DYS385": "11,"});
+}
+
+func emptyFirstCopy() {
+    yHaplotype("q", {"DYS385": "/11"});
+}
+
+func testAnEmptyCopyThrows() {
+    testing.assertThrows("emptyMiddleCopy", "lineage");
+    testing.assertThrows("emptyLastCopy", "lineage");
+    testing.assertThrows("emptyFirstCopy", "lineage");
 }

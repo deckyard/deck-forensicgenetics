@@ -50,7 +50,8 @@ def spec as mutation.MutationSpec init mutation.stationaryModel(mutation.extende
 PM does not always exist. A rare allele (a typed allele at the `5/(2N)` floor,
 say) can need a scaled diagonal below zero, and a Stepwise matrix with
 microvariants and `rate2` 0 has no unique stationary distribution; both throw,
-as does a locus with more than `MAX_STATIONARY_ALLELES` (200) alleles.
+as does a locus with more than `MAX_STATIONARY_ALLELES` (200) alleles
+(`MAX_MATRIX_ALLELES`, 1000, without PM).
 In a trio or duo every transmitting parent is typed, so stationarity matters
 only through the changed matrix entries.
 

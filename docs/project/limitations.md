@@ -173,7 +173,8 @@ Every `mutation.paternityIndexAt` / `duoPaternityIndexAt` builds its
 matrices over the locus's whole allele table: `O(n²)` per model interpreted,
 plus an `O(n³)` `linalg.solve` with PM. Nothing is cached across calls, so
 a batch of alleged fathers rebuilds every matrix.
-`mutation.MAX_STATIONARY_ALLELES` (200) caps the detectable alleles under PM.
+`mutation.MAX_MATRIX_ALLELES` (1000) caps the detectable alleles, and
+`mutation.MAX_STATIONARY_ALLELES` (200) those under PM.
 
 ### Database search cost
 

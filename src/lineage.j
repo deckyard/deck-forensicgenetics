@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * mtDNA and Y-STR haplotypes and their counting estimates.
@@ -903,7 +903,7 @@ func shiftGapsRight(a as string, b as string) {
  * @return {list of Difference} the differences, in position order
  * @throws {Error} kind "lineage" on an empty sequence, a non-positive
  *   `refStart`, a `refStart` that puts the reference's last base past position
- *   999999, a non-IUPAC character, a sequence longer than
+ *   999999, or a non-IUPAC character; kind "limit" on a sequence longer than
  *   `MAX_ALIGN_LENGTH`, or sequences so divergent that a band pass would
  *   exceed `MAX_ALIGN_CELLS`
  */
@@ -967,7 +967,7 @@ func renderDifferences(gr as list of string, gs as list of string, refStart as i
  * @param sample {string} the sequenced sample
  * @param refStart {int} the rCRS position of the reference's first base
  * @return {MtHaplotype} the haplotype
- * @throws {Error} kind "lineage" as for `align`
+ * @throws {Error} kinds "lineage" and "limit" as for `align`
  */
 export func mtHaplotypeFrom(
     id as string,
@@ -989,7 +989,7 @@ export func mtHaplotypeFrom(
  *   multi-copy loci as "11,14" or "11/14"
  * @return {YHaplotype} the haplotype
  * @throws {Error} kind "lineage" on an empty locus name, a locus with no allele,
- *   or an allele that is not a repeat count
+ *   an empty copy ("11,,14", "11,"), or an allele that is not a repeat count
  */
 export func yHaplotype(id as string, loci as map of string to string) as YHaplotype {
     for (def locus in $loci) {
@@ -1012,14 +1012,19 @@ export func yHaplotype(id as string, loci as map of string to string) as YHaplot
 }
 
 # alleleList splits a possibly multi-copy designation into its alleles. Both
-# "11,14" and "11/14" are accepted, since databases differ.
+# "11,14" and "11/14" are accepted, since databases differ. An empty copy
+# ("11,") is an error: dropped, it would compare as a single-copy "11".
 func alleleList(text as string) {
+    if (len(strings.trim($text)) == 0) {
+        return [];
+    }
     def out as list of string init [];
     for (def part in strings.split(strings.replace($text, "/", ","), ",")) {
         def t as string init strings.trim($part);
-        if (len($t) > 0) {
-            $out[] = $t;
+        if (len($t) == 0) {
+            fail("allele designation '" + $text + "' has an empty copy");
         }
+        $out[] = $t;
     }
     return $out;
 }

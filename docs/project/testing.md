@@ -14,7 +14,7 @@ jennifer test src/pedigree_test.j --filter='.*Peeling.*'
 jennifer test src/kinship_test.j --format=tap
 ```
 
-523 tests across twelve overlays. Statement coverage of `forensicgenetics.j` is
+529 tests across twelve overlays. Statement coverage of `forensicgenetics.j` is
 99.2%; the two uncovered lines are the zero-RMP guard in `reciprocalLR`, which
 only a product underflowing to zero reaches, and the final `return 0` of
 `compareAlleles`, unreachable because identical labels return early.

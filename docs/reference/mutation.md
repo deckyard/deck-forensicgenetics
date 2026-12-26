@@ -39,7 +39,10 @@ PM scaling are in [Formulae and sources](../project/formulae-mutation.md#familia
   `round(10 (v - round(v)))` with R's `round` (halves to even), so `15.7` and
   `15.3` are different classes, and so are `15.5` (class -5) and `14.5` /
   `16.5` (class 5).
-- PM needs at most `MAX_STATIONARY_ALLELES` (200) detectable alleles.
+- A matrix covers at most `MAX_MATRIX_ALLELES` (1000) detectable alleles, PM at
+  most `MAX_STATIONARY_ALLELES` (200).
+- `silent` is not an allele of the table: a table listing it throws. Pass its
+  frequency as the silent frequency.
 - The silent allele never mutates and is never mutated to; its row and column
   are those of the identity.
 - `rate` (and a `perLocus` override) is the integer-step rate for Stepwise;
@@ -63,8 +66,8 @@ PM scaling are in [Formulae and sources](../project/formulae-mutation.md#familia
 
 ## Errors
 
-`Error{kind: "limit"}`, thrown for PM over more than `MAX_STATIONARY_ALLELES`
-detectable alleles.
+`Error{kind: "limit"}`, thrown for more than `MAX_MATRIX_ALLELES` detectable
+alleles, or PM over more than `MAX_STATIONARY_ALLELES`.
 
 `Error{kind: "mutation"}`, thrown for:
 
@@ -84,7 +87,8 @@ detectable alleles.
 - a PM transformation that does not exist (a scaled diagonal below 0, common
   with a rare allele) or a matrix with no unique stationary distribution
   (Stepwise with microvariants and `rate2` 0)
-- a typed genotype carrying `SILENT_ALLELE`; a locus the table does not cover
+- `SILENT_ALLELE` in a typed genotype or the table; a locus the table does not
+  cover
 - genotypes at different loci; profiles sharing no locus, or sharing one the
   table does not cover (never dropped silently)
 - a child genotype impossible given the mother (a maternal exclusion when the
@@ -98,6 +102,7 @@ detectable alleles.
 
 `kinshipLRAt` with `silent` 0 delegates to `kinship.kinshipLRAtTheta` and
 throws its `"kinship"` errors (mismatched loci, a zero alternative), and so do
-`kinshipLR` / `log10KinshipLR` at such a locus;
+`kinshipLR` / `log10KinshipLR` at such a locus. At any `silent`, a hand-built
+`Relationship` that `kinship.relationship` would refuse throws `"kinship"`.
 `kinshipModelWithRates` throws `"kinship"` on a bad rate. A missing allele
 frequency is the core's `"forensicgenetics"` error.

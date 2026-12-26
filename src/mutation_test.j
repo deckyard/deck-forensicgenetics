@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # White-box test overlay for mutation.j. Run with `jennifer test mutation_test.j`.
 #
@@ -1331,4 +1331,66 @@ func testLog10KinshipLRIsTheLogOfTheProduct() {
         log10KinshipLR($a, $b, kinship.PARENT_CHILD, kinship.UNRELATED, twoLocus(), $silent, 0.01),
         math.log10($lr));
     testing.assertThrows("log10KinshipExclusion", "mutation");
+}
+
+# A table listing "silent" would carry the label twice, and by its position
+# mutate to it or not.
+func silentInTheTable() {
+    locusAlleles(
+        forensics.withLocus(forensics.db("t"), "L", 1000, {"10": 0.3, "silent": 0.1, "11": 0.6}),
+        "L",
+        [],
+        0.05);
+}
+
+func testATableCannotListTheSilentAllele() {
+    testing.assertThrows("silentInTheTable", "mutation");
+}
+
+func badRelationshipWithSilent() {
+    def bad as kinship.Relationship init kinship.Relationship{
+        name: "bad",
+        k0: 3.0,
+        k1: -1.0,
+        k2: 0.5
+    };
+    def un as kinship.Relationship init kinship.relationship("unrelated", 1.0, 0.0, 0.0);
+    kinshipLRAt(fixture(), gt("10", "10"), gt("10", "10"), $bad, $un, 0.01, 0.0);
+}
+
+func testRelationshipLiteralsAreCheckedWithASilentAllele() {
+    testing.assertThrows("badRelationshipWithSilent", "kinship");
+}
+
+func testStepwiseRatesMaySumToOne() {
+    def alleles as LocusAlleles init onLocus("L", {"10": 0.3, "11": 0.3, "10.2": 0.4});
+    def m as MutationMatrix init mutationMatrix(extendedStepwiseModel(0.9, 0.5, 0.1), $alleles);
+    near(at($m, "10", "10"), 0.0);
+    near(at($m, "10", "11"), 0.9);
+    near(at($m, "10", "10.2"), 0.1);
+}
+
+# With integer alleles only and an integer-step rate of 0 nothing mutates:
+# the matrix is the identity, which is stationary. 1 - Σ p_i rounds to 1e-16
+# for these frequencies.
+func testPMOnAMatrixWithoutMutationIsTheIdentity() {
+    def alleles as LocusAlleles init onLocus(
+        "L",
+        {"7": 0.271969, "8": 0.116696, "9": 0.115737, "10": 0.228318, "11": 0.267279});
+    def model as MutationSpec init stationaryModel(extendedStepwiseModel(0.0, 0.5, 0.001));
+    def m as MutationMatrix init mutationMatrix($model, $alleles);
+    testing.assertEqual($m.rows, identityRows(5));
+}
+
+func tooManyAlleles() {
+    def alleles as LocusAlleles init LocusAlleles{locus: "L", alleles: [], frequencies: []};
+    for (def i in 0..MAX_MATRIX_ALLELES + 1) {
+        $alleles.alleles[] = convert.toString($i + 1);
+        $alleles.frequencies[] = 1.0 / convert.toFloat(MAX_MATRIX_ALLELES + 1);
+    }
+    mutationMatrix(equalModel(0.01), $alleles);
+}
+
+func testMatrixAlleleCap() {
+    testing.assertThrows("tooManyAlleles", "limit");
 }

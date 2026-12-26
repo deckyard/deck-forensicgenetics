@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * Familias mutation models, silent alleles, and the trio, duo and pairwise
@@ -193,6 +193,13 @@ export def struct MutationCount {
  * alleles and 0.47 s at 200. Real tables (SE33 included) list under 100.
  */
 export def const MAX_STATIONARY_ALLELES as int init 200;
+
+/**
+ * The most detectable alleles a locus may have under any model with mutation;
+ * `mutationMatrix` throws above it. The matrix grows with the square of the
+ * count: 1000 alleles take about 140 MB.
+ */
+export def const MAX_MATRIX_ALLELES as int init 1000;
 
 # ROW_TOLERANCE bounds how far a built row may sum from 1, as rounding.
 def const ROW_TOLERANCE as float init 0.000000001;
@@ -420,7 +427,7 @@ func rateAt(model as MutationSpec, locus as string) {
  * @param silent {float} the silent allele frequency, in [0, 1)
  * @return {LocusAlleles} the alleles and frequencies
  * @throws {Error} kind "mutation" on an out-of-range silent frequency, a
- *   locus the table lacks, or a typed `SILENT_ALLELE`; kind
+ *   locus the table lacks, or a `SILENT_ALLELE` typed or in the table; kind
  *   "forensicgenetics" for an allele with no frequency and no floor
  */
 export func locusAlleles(
@@ -435,6 +442,10 @@ export func locusAlleles(
     def labels as list of string init [];
     def seen as map of string to bool init {};
     for (def a in $db.loci[$locus].alleles) {
+        if ($a == SILENT_ALLELE) {
+            fail("locus '" + $locus + "': frequency database '" + $db.name + "' lists '" +
+                SILENT_ALLELE + "' as an allele - pass its frequency as the silent frequency");
+        }
         $labels[] = $a;
         $seen[$a] = true;
     }
@@ -497,9 +508,10 @@ func identityRows(n as int) {
  *   a repeat value above 1e6, two labels with one repeat value, or a
  *   `range^k` outside the float range; an entry outside [0, 1] (a
  *   Proportional rate too high for the frequencies), a row that does not sum
- *   to 1; for a stationary model, more than `MAX_STATIONARY_ALLELES`
- *   detectable alleles, or a PM transformation that does not exist or has no
- *   unique stationary distribution
+ *   to 1; for a stationary model, a PM transformation that does not exist or
+ *   has no unique stationary distribution; kind "limit" for more than
+ *   `MAX_MATRIX_ALLELES` detectable alleles, or `MAX_STATIONARY_ALLELES`
+ *   under a stationary model
  */
 export func mutationMatrix(model as MutationSpec, alleles as LocusAlleles) as MutationMatrix {
     def n as int init len($alleles.alleles);
@@ -514,6 +526,10 @@ export func mutationMatrix(model as MutationSpec, alleles as LocusAlleles) as Mu
     if ($nd <= 1 or ($rate <= 0.0 and $model.rate2 <= 0.0)) {
         $m.rows = identityRows($n);
         return $m;
+    }
+    if ($nd > MAX_MATRIX_ALLELES) {
+        failLimit("locus '" + $alleles.locus + "': {$nd} detectable alleles;" +
+            " MAX_MATRIX_ALLELES is {MAX_MATRIX_ALLELES}");
     }
     if ($model.stationary and $nd > MAX_STATIONARY_ALLELES) {
         failLimit("locus '" + $alleles.locus + "': {$nd} detectable alleles under a stationary" +
@@ -773,7 +789,8 @@ func stepwiseDiagonal(same as int, nd as int, rate as float, rate2 as float) {
     if ($same == 1) {
         return 1.0 - $rate2;
     }
-    return 1.0 - $rate - $rate2;
+    # Summed first: 1 - 0.9 - 0.1 is below 0 in floats.
+    return 1.0 - ($rate + $rate2);
 }
 
 # checkRows enforces what FamiliasLocus's validateMutation does: entries in
@@ -804,11 +821,12 @@ func stabilisePM(m as MutationMatrix, nd as int, alleles as LocusAlleles) {
     for (def i in 0..$nd) {
         $sum = $sum + $alleles.frequencies[$i];
     }
+    # Summed over 1 - M_ii, so the identity gives exactly 0 (1 - Σ p_i M_ii
+    # can round to 1e-16).
     def r as float init 0.0;
     for (def i in 0..$nd) {
-        $r = $r + $m.rows[$i][$i] * $alleles.frequencies[$i] / $sum;
+        $r = $r + (1.0 - $m.rows[$i][$i]) * $alleles.frequencies[$i] / $sum;
     }
-    $r = 1.0 - $r;
     def out as list of list of float init [];
     if ($r <= 0.0) {
         for (def i in 0..$n) {
@@ -819,9 +837,8 @@ func stabilisePM(m as MutationMatrix, nd as int, alleles as LocusAlleles) {
     def v as list of float init stationaryVector($m, $nd, $alleles);
     def c as float init 0.0;
     for (def i in 0..$nd) {
-        $c = $c + $m.rows[$i][$i] * $v[$i];
+        $c = $c + (1.0 - $m.rows[$i][$i]) * $v[$i];
     }
-    $c = 1.0 - $c;
     for (def i in 0..$n) {
         if ($i >= $nd) {
             $out[] = $m.rows[$i];
@@ -1508,7 +1525,8 @@ func phenotypeJointTheta(
  * @return {float} the likelihood ratio at this locus
  * @throws {Error} kind "mutation" on an out-of-range silent frequency or
  *   theta, mismatched loci, or if `alt` gives the pair probability zero;
- *   kind "kinship" from `kinship.kinshipLRAtTheta` at `silent == 0`
+ *   kind "kinship" for a `rel` or `alt` failing `kinship.relationship`'s
+ *   checks, or from `kinship.kinshipLRAtTheta` at `silent == 0`
  */
 export func kinshipLRAt(
     db as forensics.FrequencyDb,
@@ -1526,6 +1544,10 @@ export func kinshipLRAt(
     }
     if ($ga.locus != $gb.locus) {
         fail("cannot pair a genotype at '" + $ga.locus + "' with one at '" + $gb.locus + "'");
+    }
+    # A Relationship literal skips the constructor's checks; it repeats them.
+    for (def r in [$rel, $alt]) {
+        kinship.relationship($r.name, $r.k0, $r.k1, $r.k2);
     }
     def alleles as LocusAlleles init locusAlleles(
         $db,
@@ -1557,8 +1579,8 @@ export func kinshipLRAt(
  * @throws {Error} kind "mutation" on an out-of-range theta or silent
  *   frequency, if the profiles share no locus, share one the table does not
  *   cover, if `alt` gives an observed pair probability zero, or if the LR
- *   exceeds the float range (use `log10KinshipLR`); at a locus with silent
- *   frequency 0, kind "kinship" from `kinship.kinshipLRAtTheta`
+ *   exceeds the float range (use `log10KinshipLR`); kind "kinship" as
+ *   `kinshipLRAt`
  */
 export func kinshipLR(
     a as forensics.Profile,
