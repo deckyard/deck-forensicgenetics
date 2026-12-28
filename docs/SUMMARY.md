@@ -31,6 +31,7 @@
 # API reference
 
 - [Cheatsheet](reference/cheatsheet.md)
+- [Examples](reference/examples.md)
 - [Modules](reference/modules.md)
 - [forensicgenetics](reference/forensicgenetics.md)
 - [kinship](reference/kinship.md)

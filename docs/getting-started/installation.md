@@ -124,4 +124,4 @@ jennifer run examples/popstructure.j       # F-statistics and LD tests
 | `examples/lib/exampledb.j` | the synthetic frequency table the examples build |
 | `docs/` | this documentation |
 | `LICENSE` | the LGPL-3.0 text, with the GPL-3.0 it incorporates |
-| `deck.json` | the deck manifest |
+| `deck.toml` | the deck manifest |

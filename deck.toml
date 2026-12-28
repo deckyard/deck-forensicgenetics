@@ -1,0 +1,17 @@
+[package]
+name = "@deckyard/forensicgenetics"
+version = "0.9.0"
+description = "Forensic and statistical genetics: STR match probabilities, kinship and paternity likelihood ratios, general-pedigree peeling, and mtDNA / Y-STR lineage markers with EMPOP's EMP files."
+license = "LGPL-3.0-only"
+authors = ["mplx <mplx@jennifer-lang.dev>"]
+capabilities = []
+keywords = ["forensics", "genetics", "str", "kinship", "paternity", "mtdna", "ystr", "empop", "statistics"]
+
+[package.urls]
+deck = "https://raw.githubusercontent.com/deckyard/deck-forensicgenetics/main/deck.toml"
+homepage = "https://github.com/deckyard/deck-forensicgenetics"
+manual = "https://deckyard.github.io/deck-forensicgenetics/"
+
+[engines]
+jennifer = ">=0.31.0"
+jennifer-tiny = ">=0.31.0"
