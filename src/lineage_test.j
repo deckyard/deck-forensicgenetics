@@ -839,6 +839,43 @@ func testDIsADeletionNotAnIupacCode() {
     testing.assertEqual(parseDifference("16189B").base, "B");
 }
 
+func rangesAgree(a as list of string, b as list of string) {
+    return mtRangesAgree(mtHaplotype("a", $a, ""), mtHaplotype("b", $b, ""));
+}
+
+func testRangesAgreeHoweverWritten() {
+    testing.assertTrue(rangesAgree(["16024-576"], ["16024-16569", "1-576"]));
+    testing.assertTrue(rangesAgree(["16024-576"], ["1-576", "16024-16569"]));
+    testing.assertTrue(rangesAgree(["73-340", "341-576"], ["73-576"]));
+    testing.assertTrue(rangesAgree(["73-400", "300-576", "80-90"], ["73-576"]));
+    testing.assertTrue(rangesAgree(["577-576"], ["1-16569"]));
+    testing.assertTrue(rangesAgree([], []));
+    testing.assertFalse(rangesAgree(["73-340", "342-576"], ["73-576"]));
+    testing.assertFalse(rangesAgree(["16024-576"], ["16024-575"]));
+    testing.assertFalse(rangesAgree(["16024-576"], ["576-16024"]));
+    testing.assertFalse(rangesAgree(["73-340"], []));
+}
+
+func haplotypeOver(range as string) {
+    mtHaplotype("a", [$range], "");
+}
+
+func testAMalformedRangeIsRefused() {
+    for (def range in [
+        "complete nonsense",
+        "16024-16569 1-576",
+        "HVR-I",
+        "16024",
+        "0-576",
+        "16024-0",
+        " 73-340",
+        "73-340\n",
+        "16570-576"
+    ]) {
+        testing.assertThrowsArgs("haplotypeOver", [$range], "lineage");
+    }
+}
+
 func testRangesAgreeIgnoresDuplicates() {
     # ["x", "x"] has the same length as ["x", "y"] and every element is in it.
     def a as MtHaplotype init mtHaplotype("a", ["73-340", "73-340"], "263G");

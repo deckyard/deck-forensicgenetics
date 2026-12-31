@@ -49,6 +49,9 @@ def h as lineage.MtHaplotype init lineage.mtHaplotype("evidence",
     ["16024-16365", "73-340"], "16189C 16223T 263G 315.1C");
 ```
 
+Each range is one `start-end` string; a start above the end runs across the
+origin (`16024-576`). Anything else throws.
+
 | Form | Meaning |
 | --- | --- |
 | `16189C` | substitution at 16189 to C |
@@ -80,12 +83,13 @@ Differences sort by position, then insertion index: `315` < `315.1` < `315.2`
 ```jennifer
 lineage.mtMatches($a, $b);        # same differences?
 lineage.mtDistance($a, $b);       # size of the symmetric difference
-lineage.mtRangesAgree($a, $b);    # same sequenced ranges, in any order?
+lineage.mtRangesAgree($a, $b);    # same positions sequenced?
 ```
 
 `mtMatches` ignores the ranges. An HVR-I-only haplotype and a whole control
 region one with the same listed differences are not a like-for-like match, so
-check `mtRangesAgree` as well. In `mtDistance` a designation only one side
+check `mtRangesAgree` as well. It compares the positions covered, not the
+text: `16024-576` agrees with `16024-16569` and `1-576`. In `mtDistance` a designation only one side
 carries counts once; a position both carry with different bases counts twice.
 
 ### From a sequence
@@ -145,8 +149,10 @@ def p as float init lineage.lineageMatchProbability($k, emp.empSampleSize($db));
 
 `empSampleSize` sums the counts (an entry with count 0 is excluded), and
 `empCount` sums those of the entries with the same differences over the same
-ranges. A haplotype typed over other ranges than the file's is not counted:
-compare like with like.
+positions, however the ranges are written. An entry with the same differences
+over other positions throws: it cannot be counted, and leaving it out would
+report the haplotype as rarer than the file shows. Trim both to the shared
+range first.
 
 `readEmp` is strict and names the line of what it refuses: a malformed range,
 sample ID or count, a repeated sample, a difference `lineage` cannot parse, a

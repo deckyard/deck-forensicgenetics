@@ -33,8 +33,9 @@ EMPOP's EMP files: mtDNA haplotypes read from and written to text. Imports
 - `writeEmp` writes differences in range order (16xxx before 73 for
   `16024-576`), deletions as `DEL`, and an empty last cell for a haplotype
   without differences, as EMPOP's template does.
-- `empCount` counts the entries with the same differences and the same ranges
-  (as sets), as `lineage.mtMatches` and `lineage.mtRangesAgree` decide.
+- `empCount` counts the entries with the same differences over the same
+  positions, as `lineage.mtMatches` and `lineage.mtRangesAgree` decide. An
+  entry with the same differences over other positions throws.
 
 Guide: [Lineage markers](../casework/lineage.md#empops-emp-files).
 
@@ -54,6 +55,8 @@ Guide: [Lineage markers](../casework/lineage.md#empops-emp-files).
 - in `empEntry`, naming the sample, and in `writeEmp`, naming the entry
   (1-based): the same, and in `writeEmp` a repeated sample ID or a comment
   holding a line break
+- in `empCount`: a haplotype without a range or with a malformed one, or an
+  entry with its differences over other positions
 - an unknown difference `kind` in `empDesignation`
 
 A malformed difference throws `"lineage"` in `lineage`; here it is `"emp"`,

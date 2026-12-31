@@ -48,6 +48,10 @@ export def const DEFAULT_CONFIDENCE as float init 0.95;
 # wider number would order wrongly.
 def const MAX_POSITION as int init 999999;
 
+# The length of the rCRS: a range whose start is above its end runs across
+# this position to 1.
+def const GENOME_LENGTH as int init 16569;
+
 /**
  * One difference from the reference, in rCRS nomenclature.
  *
@@ -73,7 +77,8 @@ export def struct Difference {
  * reference within them. `mtMatches` ignores the ranges; compare them with
  * `mtRangesAgree`.
  * @field id {string} a caller-chosen label
- * @field ranges {list of string} the sequenced regions, e.g. ["16024-16365", "73-340"]
+ * @field ranges {list of string} the sequenced regions, each `start-end`,
+ *   e.g. ["16024-16365", "73-340"]
  * @field differences {list of Difference} the differences from the reference,
  *   in ascending position order
  */
@@ -358,14 +363,20 @@ export func formatDifference(d as Difference) as string {
 /**
  * An mtDNA haplotype from whitespace-separated designations.
  * @param id {string} a label for the haplotype
- * @param ranges {list of string} the sequenced regions, e.g. ["16024-16365"]
+ * @param ranges {list of string} the sequenced regions, each `start-end`, e.g.
+ *   ["16024-16365"]; a start above the end runs across the origin
+ *   (`16024-576`)
  * @param text {string} the differences, e.g. "16189C 16223T 315.1C"
  * @return {MtHaplotype} the haplotype, sorted by position then insertion index
- * @throws {Error} kind "lineage" if a designation does not parse, or if two
+ * @throws {Error} kind "lineage" if a range is not `start-end` with positions
+ *   in `[1, 999999]`, if a designation does not parse, or if two
  *   designations name the same position and insertion index (a repeat such as
  *   `263G 263G` or a conflict such as `263G 263A`)
  */
 export func mtHaplotype(id as string, ranges as list of string, text as string) as MtHaplotype {
+    for (def r in $ranges) {
+        rangeOf($r);
+    }
     def flat as string init strings.replace(strings.replace($text, "\t", " "), "\n", " ");
     def out as list of Difference init [];
     for (def token in strings.split($flat, " ")) {
@@ -561,17 +572,74 @@ func setOf(xs as list of string) {
     return $out;
 }
 
+# Range is a stretch of positions, lo to hi; lo > hi crosses the origin.
+def struct Range {
+    lo as int,
+    hi as int
+};
+
+def const RANGE_PATTERN as string init '^([0-9]{1,6})-([0-9]{1,6})$';
+
+# rangeOf parses one sequence range.
+func rangeOf(text as string) {
+    def m as regex.Match init regex.find(RANGE_PATTERN, $text);
+    if ($m.start != 0) {
+        fail("sequence range '" + $text + "' is not start-end, as in 16024-576");
+    }
+    def out as Range init Range{lo: convert.toInt($m.groups[0]), hi: convert.toInt($m.groups[1])};
+    if ($out.lo < 1 or $out.hi < 1) {
+        fail("sequence range '" + $text + "': positions start at 1");
+    }
+    if ($out.lo > $out.hi and $out.lo > GENOME_LENGTH) {
+        fail("sequence range '" + $text + "' starts above its end, and past {GENOME_LENGTH}");
+    }
+    return $out;
+}
+
+# coverage is the set of positions the ranges cover, as sorted
+# [lo, hi, lo, hi, ...]: a range across the origin is split there, and
+# overlapping or adjacent stretches are joined.
+func coverage(ranges as list of string) {
+    def stretches as list of list of int init [];
+    for (def text in $ranges) {
+        def r as Range init rangeOf($text);
+        if ($r.lo > $r.hi) {
+            $stretches[] = [$r.lo, GENOME_LENGTH];
+            $r.lo = 1;
+        }
+        $stretches[] = [$r.lo, $r.hi];
+    }
+    def keys as list of string init [];
+    for (def s in $stretches) {
+        $keys[] = pad(convert.toString($s[0]), 6) + pad(convert.toString($s[1]), 6);
+    }
+    def out as list of int init [];
+    for (def key in lists.sort($keys)) {
+        def lo as int init convert.toInt($key[0..6]);
+        def hi as int init convert.toInt($key[6..12]);
+        def n as int init len($out);
+        if ($n > 0 and $lo <= $out[$n - 1] + 1) {
+            $out[$n - 1] = math.max($out[$n - 1], $hi);
+        } else {
+            $out[] = $lo;
+            $out[] = $hi;
+        }
+    }
+    return $out;
+}
+
 /**
- * Whether two haplotypes declare the same sequenced ranges, in any order.
- * Duplicates are ignored: the ranges compare as sets.
+ * Whether two haplotypes were sequenced over the same positions, however the
+ * ranges are written: in any order, repeated, overlapping or adjacent, and
+ * across the origin (`16024-576`) or split there (`16024-16569`, `1-576`).
  * @param a {MtHaplotype} one haplotype
  * @param b {MtHaplotype} the other
- * @return {bool} true if each declares exactly the ranges the other does
+ * @return {bool} true if both cover exactly the same positions
+ * @throws {Error} kind "lineage" for a range that is not `start-end` (a struct
+ *   literal; `mtHaplotype` refuses it)
  */
 export func mtRangesAgree(a as MtHaplotype, b as MtHaplotype) as bool {
-    # Compared as sets: a range listed twice is still one range, and a count
-    # check plus membership would let ["x", "x"] agree with ["x", "y"].
-    return lists.sort(maps.keys(setOf($a.ranges))) == lists.sort(maps.keys(setOf($b.ranges)));
+    return coverage($a.ranges) == coverage($b.ranges);
 }
 
 # --- alignment to the reference ---------------------------------------------

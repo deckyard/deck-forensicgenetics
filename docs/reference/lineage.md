@@ -19,7 +19,10 @@ constants and struct fields are in the [Cheatsheet](cheatsheet.md#lineage).
 - A haplotype names each position and insertion index at most once.
 - Differences sort by position, then insertion index.
 - `mtMatches` and `mtDistance` ignore sequenced ranges; `mtRangesAgree`
-  compares them as sets (duplicates ignored).
+  compares the positions they cover, whatever the order, the overlaps and the
+  split at the origin.
+- A range is `start-end` with positions in `[1, 999999]`; a start above the
+  end runs across the origin, from 16569 to 1.
 - `align` upper-cases its input, ignores whitespace, accepts IUPAC codes, and
   returns the full-matrix optimum (the band widens until it is proven). Each
   indel run slides as a block to the 3' end of a homopolymer or tandem-repeat
@@ -50,6 +53,8 @@ longer than `MAX_ALIGN_LENGTH` or a band pass over `MAX_ALIGN_CELLS`
   (other than an insertion at 0), an insertion index of 0 or over four
   digits, or a deleted insertion
 - two designations of one haplotype at the same position and insertion index
+- a sequence range that is not `start-end`, in `mtHaplotype` and
+  `mtRangesAgree`
 - an unknown `kind` in `formatDifference`
 - in `align` and `mtHaplotypeFrom`: an empty sequence, a non-positive
   `refStart`, a `refStart` that puts the last reference base past 999999, a

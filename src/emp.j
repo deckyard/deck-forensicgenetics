@@ -28,7 +28,6 @@
  * def k as int init emp.empCount($db, $h);
  * def p as float init lineage.lineageMatchProbability($k, emp.empSampleSize($db));
  */
-use lists;
 use maps;
 use regex;
 use strings;
@@ -246,16 +245,6 @@ func canonical(ds as list of lineage.Difference) {
         }
     }
     return true;
-}
-
-# rangeKey is a set of ranges as one string: sorted, each once, as
-# lineage.mtRangesAgree compares them.
-func rangeKey(ranges as list of string) {
-    def set as map of string to bool init {};
-    for (def r in $ranges) {
-        $set[$r] = true;
-    }
-    return strings.join(lists.sort(maps.keys($set)), " ");
 }
 
 # normalised rebuilds a haplotype through lineage.mtHaplotype, which sorts
@@ -509,6 +498,21 @@ export func writeEmp(f as EmpFile) as string {
 
 # --- counting ---------------------------------------------------------------
 
+# sameRanges is lineage.mtRangesAgree; the "lineage" error of an entry built as
+# a literal comes back as this module's.
+func sameRanges(entry as lineage.MtHaplotype, h as lineage.MtHaplotype) {
+    def out as bool init false;
+    try {
+        $out = lineage.mtRangesAgree($entry, $h);
+    } catch (e) {
+        if ($e.kind == "lineage") {
+            fail("sample '" + $entry.id + "': " + $e.message);
+        }
+        throw $e;
+    }
+    return $out;
+}
+
 /**
  * The database size `N` for `lineage`'s estimates: the sum of the counts.
  * An entry with count 0 is excluded and adds nothing.
@@ -526,30 +530,58 @@ export func empSampleSize(f as EmpFile) as int {
 
 /**
  * How often a haplotype was seen, `k` for `lineage`'s estimates: the summed
- * counts of the entries with the same differences and the same sequence
- * ranges (`lineage.mtMatches` and `lineage.mtRangesAgree`).
+ * counts of the entries with the same differences over the same positions
+ * (`lineage.mtMatches` and `lineage.mtRangesAgree`).
  *
- * A haplotype typed over other ranges than the file's is never counted: trim
- * both to the shared range first.
+ * An entry with the same differences over other positions is neither a match
+ * nor a non-match, so it throws rather than lower `k`: trim both to the shared
+ * range first. An entry with count 0 is excluded and not compared.
  *
  * @param f {EmpFile} the file
  * @param h {lineage.MtHaplotype} the haplotype searched for
  * @return {int} the summed counts of its matches
+ * @throws {Error} kind "emp" if `h` names no range or a malformed one, or if an
+ *   entry has its differences over other positions
  */
 export func empCount(f as EmpFile, h as lineage.MtHaplotype) as int {
     def k as int init 0;
     def fast as bool init canonical($h.differences);
-    def key as string init rangeKey($h.ranges);
+    if (len($h.ranges) == 0) {
+        fail("haplotype '" + $h.id + "' names no sequence range");
+    }
+    for (def r in $h.ranges) {
+        def problem as string init rangeProblem($r);
+        if (len($problem) > 0) {
+            fail("haplotype '" + $h.id + "': " + $problem);
+        }
+    }
+    # Entries share the ranges of their `#!` line, so the last list that was
+    # found to agree saves most comparisons.
+    def agreed as list of string init $h.ranges;
     for (def e in $f.entries) {
+        if ($e.count == 0) {
+            continue;
+        }
         def same as bool init false;
         if ($fast and canonical($e.haplotype.differences)) {
             $same = $e.haplotype.differences == $h.differences;
         } else {
             $same = lineage.mtMatches($e.haplotype, $h);
         }
-        if ($same and ($e.haplotype.ranges == $h.ranges or rangeKey($e.haplotype.ranges) == $key)) {
-            $k = $k + $e.count;
+        if (not $same) {
+            continue;
         }
+        if ($e.haplotype.ranges != $agreed) {
+            if (not sameRanges($e.haplotype, $h)) {
+                fail("haplotype '" + $h.id + "' has the differences of sample '" +
+                    $e.haplotype.id + "', but covers " + strings.join($h.ranges, " ") +
+                    " and not " +
+                    strings.join($e.haplotype.ranges, " ") +
+                    "; trim both to the shared range before counting");
+            }
+            $agreed = $e.haplotype.ranges;
+        }
+        $k = $k + $e.count;
     }
     return $k;
 }

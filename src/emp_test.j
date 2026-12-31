@@ -291,18 +291,56 @@ func testEmpDesignation() {
 
 func testCountsMatchesOverTheSameRanges() {
     def text as string init "#! 16024-576\nA\tH\t2\t263G\t315.1C\nB\tH\t1\t263G\t315.1C\n" +
-        "C\tH\t0\t263G\t315.1C\nD\tH\t1\t73G\n#! 16024-16365 73-340\nE\tH\t5\t263G\t315.1C\n";
+        "C\tH\t0\t263G\t315.1C\nD\tH\t1\t73G\n#! 16024-16365 73-340\nE\tH\t5\t263G\t309.1C\n" +
+        "F\tH\t0\t263G\t315.1C\n";
     def f as EmpFile init readEmp($text);
     def h as lineage.MtHaplotype init lineage.mtHaplotype("q", ["16024-576"], "315.1C 263G");
     testing.assertEqual(empCount($f, $h), 3);
     testing.assertEqual(empSampleSize($f), 9);
-    # over other ranges, only the entry typed over those ranges counts
     def hv as lineage.MtHaplotype init lineage.mtHaplotype(
         "q",
         ["73-340", "16024-16365"],
-        "263G 315.1C");
+        "263G 309.1C");
     testing.assertEqual(empCount($f, $hv), 5);
     testing.assertEqual(empCount($f, lineage.mtHaplotype("q", ["16024-576"], "16189C")), 0);
+}
+
+func testCountsTheSameRangesHoweverWritten() {
+    def f as EmpFile init readEmp("#! 16024-16569 1-576\nS1\tH\t7\t16189C\t263G\n" +
+        "S2\tH\t90\t263G\n#! 16024-576\nS3\tH\t3\t16189C\t263G\n");
+    for (def ranges in [
+        ["16024-576"],
+        ["16024-16569", "1-576"],
+        ["1-576", "16024-16569"],
+        ["1-340", "300-576", "16024-16569"]
+    ]) {
+        testing.assertEqual(empCount($f, lineage.mtHaplotype("q", $ranges, "16189C 263G")), 10);
+    }
+}
+
+func countWith(ranges as list of string, differences as string) {
+    def f as EmpFile init readEmp("#! 16024-576\nS1\tH\t7\t263G\n");
+    empCount(
+        $f,
+        lineage.MtHaplotype{
+            id: "q",
+            ranges: $ranges,
+            differences: lineage.mtHaplotype("q", [], $differences).differences
+        });
+}
+
+func testCountRefusesAMatchOverOtherRanges() {
+    # The same differences over other positions: not a match, and not "never
+    # seen" either.
+    for (def ranges in [["73-340"], ["16024-575"], ["16024-577"], ["1-576"]]) {
+        testing.assertThrowsArgs("countWith", [$ranges, "263G"], "emp");
+    }
+}
+
+func testCountRefusesAMalformedQueryRange() {
+    for (def ranges in [[], ["complete nonsense"], ["16024-16569 1-576"], ["16024-20000"]]) {
+        testing.assertThrowsArgs("countWith", [$ranges, "73G"], "emp");
+    }
 }
 
 func testCountsFeedTheLineageEstimates() {
