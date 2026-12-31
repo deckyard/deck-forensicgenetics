@@ -65,6 +65,8 @@ alleles typed at one locus.
 - a genotype recorded at a locus other than the one asked for
 - no usable locus
 - a zero likelihood where a logarithm or a ratio's denominator was needed
+- a likelihood above zero whose terms lie too far apart to compute, in the
+  panel functions other than `pedigreeLikelihood`
 - a `pedigreeLR` past the float maximum (use `log10PedigreeLR`)
 - two pedigrees in `pedigreeLR` that type different members
 

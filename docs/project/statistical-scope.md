@@ -187,7 +187,8 @@ and passes any other name through unchanged.
 
 `randomMatchProbability` and `pedigreeLikelihood` return plain products. Use
 `log10RandomMatchProbability`, `log10PedigreeLikelihood`, or `pedigreeLR`,
-which takes the ratio locus by locus. `mixture.mixtureLR` multiplies locus
+which takes the ratio locus by locus and scales each locus's likelihood, so a
+pedigree with hundreds of typed members is scored too. `mixture.mixtureLR` multiplies locus
 LRs and throws past the float maximum; `mixture.log10MixtureLR` sums their
 logarithms.
 

@@ -201,7 +201,7 @@ A stepwise STR mutation model. A `k`-step change in one direction has probabilit
 | `lineage.mtDesignations(h)` | `list of string` | Designations in position order. |
 | `lineage.mtMatches(a, b)` | `bool` | Same differences; ranges ignored. |
 | `lineage.mtDistance(a, b)` | `int` | Size of the symmetric difference. |
-| `lineage.mtRangesAgree(a, b)` | `bool` | Same ranges, any order. |
+| `lineage.mtRangesAgree(a, b)` | `bool` | Same positions sequenced, however the ranges are written. |
 | `lineage.align(reference, sample, refStart)` | `list of Difference` | Needleman-Wunsch differences, indels 3'. |
 | `lineage.mtHaplotypeFrom(id, reference, sample, refStart)` | `MtHaplotype` | `align` plus the covered range. |
 | `lineage.yHaplotype(id, loci)` | `YHaplotype` | Y haplotype; alleles validated. |
@@ -256,7 +256,7 @@ A repeat count per locus; multi-copy loci as `"11,14"` or `"11/14"`.
 | `emp.empEntry(h, haplogroup, count)` | `EmpEntry` | Checked entry from a haplotype, differences sorted. |
 | `emp.empDesignation(d)` | `string` | A difference as EMP writes it: `16189C`, `315.1C`, `249DEL`. |
 | `emp.empSampleSize(f)` | `int` | Summed counts, `N` for `lineage`'s estimates. |
-| `emp.empCount(f, h)` | `int` | Summed counts of the entries with `h`'s differences and ranges, `k`. |
+| `emp.empCount(f, h)` | `int` | Summed counts of the entries with `h`'s differences over the same positions, `k`; throws for a match over others. |
 
 | Constant | Type | Value | Means |
 |---|---|---|---|

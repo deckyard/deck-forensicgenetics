@@ -55,6 +55,16 @@ Out of scope:
   IDs. EMPOP's template marks the ranges with a placeholder (`#! SEQUENCE
   RANGE 1`), which is refused too. Differences are written in range order,
   as EMPOP lists them, so a file read and written again keeps its lines.
+- **Ranges compare by the positions they cover**, not by their text, because
+  `16024-576` and `16024-16569 1-576` are the same region. `empCount` throws
+  for an entry with the same differences over other positions: a `k` without it
+  would overstate the evidence with no sign of the reason.
+- **Peeling is scaled by powers of two.** Each message is brought back towards
+  1 and the steps counted, so hundreds of typed members do not underflow and
+  a likelihood inside the float range keeps every digit. A term more than
+  about 1e-300 below the largest of its message is still dropped; when that
+  leaves zero, a second pass over which genotypes are possible tells an
+  impossible pedigree from one that cannot be computed, and the latter throws.
 - **Pure `.j`, a deck and not core.** Probability arithmetic over maps fits
   the language. The two places where the interpreter's speed binds use
   built-ins: the Clopper-Pearson bound comes from `stats.proportionCi`,

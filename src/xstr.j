@@ -132,7 +132,7 @@ export def struct XFrequencies {
  * phase is summed over `2^(h-1)` haplotype pairs for `h` heterozygous loci,
  * so cost doubles per locus; at the cap one group takes about 0.15 s in a
  * pairwise LR and 0.2 s in a trio index. The Argus X-12 groups have three
- * loci. Exceeding it throws kind "xstr".
+ * loci. Exceeding it throws kind "limit".
  */
 export def const MAX_GROUP_HETEROZYGOUS_LOCI as int init 12;
 
@@ -1010,9 +1010,9 @@ func profileUnits(xf as XFrequencies, p as XProfile) {
  * @param p {XProfile} the profile
  * @return {float} the match probability
  * @throws {Error} kind "xstr" on an empty or malformed profile, a partly typed
- *   linkage group, a female heterozygous at more than
- *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, or a locus neither the
- *   database nor a group covers
+ *   linkage group, or a locus neither the database nor a group covers; kind
+ *   "limit" for a female heterozygous at more than
+ *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group
  */
 export func matchProbability(xf as XFrequencies, p as XProfile) as float {
     def out as float init 1.0;
@@ -1028,7 +1028,7 @@ export func matchProbability(xf as XFrequencies, p as XProfile) as float {
  * @param xf {XFrequencies} the frequency model
  * @param p {XProfile} the profile
  * @return {float} log10 of the match probability
- * @throws {Error} kind "xstr" as `matchProbability`
+ * @throws {Error} kinds "xstr" and "limit" as `matchProbability`
  */
 export func log10MatchProbability(xf as XFrequencies, p as XProfile) as float {
     def out as float init 0.0;
@@ -1111,9 +1111,9 @@ export func pairUnits(xf as XFrequencies, a as XProfile, b as XProfile) as list 
  * @throws {Error} kind "xstr" if the relationship fails `xRelationship`'s
  *   checks or its sexes do not match the profiles, the profiles share no
  *   locus, share a locus nothing covers, one is typed at part of a linkage
- *   group, a female is heterozygous at more than
- *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, or the LR exceeds the
- *   float range (use `log10KinshipLRAgainst`)
+ *   group, or the LR exceeds the float range (use `log10KinshipLRAgainst`);
+ *   kind "limit" if a female is heterozygous at more than
+ *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group
  */
 export func kinshipLR(
     a as XProfile,
@@ -1132,7 +1132,7 @@ export func kinshipLR(
  * @param alt {XRelationship} the denominator hypothesis
  * @param xf {XFrequencies} the frequency model
  * @return {float} the likelihood ratio
- * @throws {Error} kind "xstr" as `kinshipLR`, or if `alt` gives an
+ * @throws {Error} kinds "xstr" and "limit" as `kinshipLR`, or if `alt` gives an
  *   observation probability zero
  */
 export func kinshipLRAgainst(
@@ -1162,7 +1162,7 @@ export func kinshipLRAgainst(
  * @param alt {XRelationship} the denominator hypothesis
  * @param xf {XFrequencies} the frequency model
  * @return {float} log10 of the likelihood ratio
- * @throws {Error} kind "xstr" as `kinshipLRAgainst`, or if the ratio is 0 at
+ * @throws {Error} kinds "xstr" and "limit" as `kinshipLRAgainst`, or if the ratio is 0 at
  *   some locus (an exclusion has no logarithm)
  */
 export func log10KinshipLRAgainst(
@@ -1366,10 +1366,10 @@ func requireSex(p as XProfile, sex as string, role as string) {
  * @param model {MutationModel} the alleged father's mutation model
  * @return {float} the combined paternity index
  * @throws {Error} kind "xstr" on a wrong sex, no shared locus, a locus nothing
- *   covers, a partly typed group, a female heterozygous at more than
- *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, a maternal exclusion, a
- *   non-numeric allele where `model` needs a step count, or an index past the
- *   float range
+ *   covers, a partly typed group, a maternal exclusion, a non-numeric allele
+ *   where `model` needs a step count, or an index past the float range; kind
+ *   "limit" for a female heterozygous at more than
+ *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group
  */
 export func daughterTrioIndex(
     mother as XProfile,
@@ -1407,9 +1407,9 @@ export func daughterTrioIndex(
  * @param model {MutationModel} the alleged father's mutation model
  * @return {float} the combined paternity index
  * @throws {Error} kind "xstr" on a wrong sex, no shared locus, a locus nothing
- *   covers, a partly typed group, a daughter heterozygous at more than
- *   `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group, a non-numeric allele where
- *   `model` needs a step count, or an index past the float range
+ *   covers, a partly typed group, a non-numeric allele where `model` needs a
+ *   step count, or an index past the float range; kind "limit" for a daughter
+ *   heterozygous at more than `MAX_GROUP_HETEROZYGOUS_LOCI` loci of a group
  */
 export func daughterDuoIndex(
     daughter as XProfile,

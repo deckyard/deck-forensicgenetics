@@ -208,8 +208,8 @@ func checkHypothesis(h as Hypothesis) {
  *   every unknown contributor
  * @return {Hypothesis} the hypothesis
  * @throws {Error} kind "mixture" on a length mismatch, a probability outside
- *   [0, 1], an unknown count outside 0 to `MAX_UNKNOWNS`, no contributor at
- *   all, or one profile id named twice
+ *   [0, 1], no contributor at all, or one profile id named twice; kind
+ *   "limit" for an unknown count outside 0 to `MAX_UNKNOWNS`
  */
 export func hypothesis(
     name as string,
@@ -673,9 +673,9 @@ func checkDefence(locus as string, hd as Hypothesis, den as float) {
  * @throws {Error} kind "mixture" on an invalid hypothesis, `dropIn` or
  *   `theta`; a locus the mixture or the table lacks; a typed profile not typed
  *   at the locus; a known contributor missing from `typed` or typed there with
- *   a different genotype; more than `MAX_LOCUS_ALLELES` alleles; an allele the
- *   table does not list at a locus with sample size 0; or floored frequencies
- *   summing past 1
+ *   a different genotype; an allele the table does not list at a locus with
+ *   sample size 0; or floored frequencies summing past 1; kind "limit" for
+ *   more than `MAX_UNKNOWNS` unknowns or `MAX_LOCUS_ALLELES` alleles
  */
 export func evidenceProbability(
     fdb as forensics.FrequencyDb,
@@ -702,8 +702,8 @@ export func evidenceProbability(
  * @param dropIn {float} the drop-in probability `c`, in [0, 1)
  * @param theta {float} the co-ancestry coefficient, in [0, 1)
  * @return {float} the locus LR; 0 when Hp cannot explain the evidence
- * @throws {Error} kind "mixture" as `evidenceProbability`, or if Hd gives
- *   the evidence probability zero
+ * @throws {Error} kinds "mixture" and "limit" as `evidenceProbability`, or
+ *   kind "mixture" if Hd gives the evidence probability zero
  */
 export func locusLR(
     fdb as forensics.FrequencyDb,
@@ -732,8 +732,9 @@ export func locusLR(
  * @param dropIn {float} the drop-in probability `c`, in [0, 1)
  * @param theta {float} the co-ancestry coefficient, in [0, 1)
  * @return {map of string to float} locus -> LR, in mixture order
- * @throws {Error} kind "mixture" on a mixture with no loci, more than
- *   `MAX_COMBINATIONS` genotype combinations in total, or as `locusLR`
+ * @throws {Error} kind "mixture" on a mixture with no loci; kind "limit" for
+ *   more than `MAX_COMBINATIONS` genotype combinations in total; either kind
+ *   as `locusLR`
  */
 export func locusLRs(
     fdb as forensics.FrequencyDb,
@@ -787,8 +788,8 @@ export func locusLRs(
  * @param dropIn {float} the drop-in probability `c`, in [0, 1)
  * @param theta {float} the co-ancestry coefficient, in [0, 1)
  * @return {float} the likelihood ratio
- * @throws {Error} kind "mixture" as `locusLRs`, or if the product exceeds the
- *   float range (use `log10MixtureLR`)
+ * @throws {Error} kinds "mixture" and "limit" as `locusLRs`, or kind
+ *   "mixture" if the product exceeds the float range (use `log10MixtureLR`)
  */
 export func mixtureLR(
     fdb as forensics.FrequencyDb,
@@ -820,7 +821,8 @@ export func mixtureLR(
  * @param dropIn {float} the drop-in probability `c`, in [0, 1)
  * @param theta {float} the co-ancestry coefficient, in [0, 1)
  * @return {float} log10 of the likelihood ratio
- * @throws {Error} kind "mixture" as `locusLRs`, or if a locus LR is zero
+ * @throws {Error} kinds "mixture" and "limit" as `locusLRs`, or kind
+ *   "mixture" if a locus LR is zero
  *   (Hp cannot explain the evidence there; the log is undefined)
  */
 export func log10MixtureLR(

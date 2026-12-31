@@ -97,8 +97,9 @@ are not members are ignored. A locus is used if at least one member is typed
 there; a typed locus the table does not cover throws, as in
 `randomMatchProbability`, because dropping it could hide an impossible
 transmission. Narrow the profiles with `forensicgenetics.restrict` to leave a
-locus out on purpose. `pedigreeLikelihood` underflows on a long panel; use the
-log form or a ratio.
+locus out on purpose. `locusLikelihood` and `pedigreeLikelihood` return
+0 below the float range, which a few hundred typed members or a long panel
+reach; use the log form or a ratio, which do not underflow.
 
 ## The likelihood ratio
 

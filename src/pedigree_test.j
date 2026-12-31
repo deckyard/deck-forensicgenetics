@@ -10,6 +10,7 @@
 # different way. Agreement between two independent derivations is much better
 # evidence than either matching a number captured from itself.
 use testing;
+use strings;
 use math;
 
 import "./kinship.j" as kinship;
@@ -721,6 +722,106 @@ func log10PedigreeLrOfAnExclusion() {
         "CH": one("CH", "11", "11")
     };
     log10PedigreeLR(fatherOf(), unrelatedPair("AF", "CH"), $profiles, fixture());
+}
+
+# crowd is a trio with `n` typed founders beside it; the child's father is AF
+# or the untyped UN.
+func crowd(n as int, father as string) {
+    def people as list of Person init [
+        Person{id: "AF", sex: "m", father: "", mother: ""},
+        Person{id: "UN", sex: "m", father: "", mother: ""},
+        Person{id: "MO", sex: "f", father: "", mother: ""},
+        Person{id: "CH", sex: "m", father: $father, mother: "MO"}
+    ];
+    for (def i in 0..$n) {
+        $people[] = Person{id: "X{$i}", sex: "f", father: "", mother: ""};
+    }
+    return pedigreeOf("crowd " + $father, $people);
+}
+
+func crowdProfiles(n as int) {
+    def out as map of string to forensics.Profile init {
+        "AF": one("AF", "10", "11"),
+        "MO": one("MO", "10", "12"),
+        "CH": one("CH", "11", "12")
+    };
+    for (def i in 0..$n) {
+        $out["X{$i}"] = one("X{$i}", "10", "10");
+    }
+    return $out;
+}
+
+func testAPossiblePedigreeBelowTheFloatRangeHasARatio() {
+    # P(10,10) = 0.01, so 300 bystanders alone are 1e-600.
+    def few as float init pedigreeLR(crowd(0, "AF"), crowd(0, "UN"), crowdProfiles(0), fixture());
+    def h1 as Pedigree init crowd(300, "AF");
+    def h2 as Pedigree init crowd(300, "UN");
+    def ps as map of string to forensics.Profile init crowdProfiles(300);
+    testing.assertTrue(math.abs(pedigreeLR($h1, $h2, $ps, fixture()) / $few - 1.0) < 1e-12);
+    testing.assertTrue(
+        math.abs(log10PedigreeLR($h1, $h2, $ps, fixture()) - math.log10($few)) < 1e-10);
+    def alone as float init log10PedigreeLikelihood(crowd(0, "AF"), crowdProfiles(0), fixture());
+    testing.assertTrue(
+        math.abs(log10PedigreeLikelihood($h1, $ps, fixture()) - ($alone - 600.0)) < 1e-9);
+    testing.assertEqual(pedigreeLikelihood($h1, $ps, fixture()), 0.0);
+}
+
+# brood is a couple with `n` typed children, father untyped.
+func brood(n as int) {
+    def people as list of Person init [
+        Person{id: "F", sex: "m", father: "", mother: ""},
+        Person{id: "M", sex: "f", father: "", mother: ""}
+    ];
+    for (def i in 0..$n) {
+        $people[] = Person{id: "C{$i}", sex: "f", father: "F", mother: "M"};
+    }
+    return pedigreeOf("brood", $people);
+}
+
+func testManyChildrenOfOneCoupleDoNotUnderflow() {
+    # P(M) = 2 * 0.1 * 0.2 = 0.04. A father 10,10 (0.01) always passes 10 on,
+    # and M does with 1/2, so L = 0.04 * 0.01 / 2^1200; a father 10,x adds a
+    # further 1 / 2^1200 and does not show.
+    def ps as map of string to forensics.Profile init {"M": one("M", "10", "11")};
+    for (def i in 0..1200) {
+        $ps["C{$i}"] = one("C{$i}", "10", "10");
+    }
+    def expected as float init math.log10(0.0004) - 1200.0 * math.log10(2.0);
+    testing.assertTrue(
+        math.abs(log10PedigreeLikelihood(brood(1200), $ps, fixture()) - $expected) < 1e-9);
+}
+
+func likelihoodOutOfReach() {
+    # 1200 children 10,10 of M 10,10 make the untyped F's 10,10 outweigh his
+    # 10,x by 2^1200; his typed father 11,11 then rules 10,10 out.
+    def people as list of Person init maps.values(brood(1200).members);
+    $people[] = Person{id: "GF", sex: "m", father: "", mother: ""};
+    $people[] = Person{id: "GM", sex: "f", father: "", mother: ""};
+    for (def i in 0..len($people)) {
+        if ($people[$i].id == "F") {
+            $people[$i].father = "GF";
+            $people[$i].mother = "GM";
+        }
+    }
+    def ps as map of string to forensics.Profile init {
+        "M": one("M", "10", "10"),
+        "GF": one("GF", "11", "11")
+    };
+    for (def i in 0..1200) {
+        $ps["C{$i}"] = one("C{$i}", "10", "10");
+    }
+    log10PedigreeLikelihood(pedigreeOf("far", $people), $ps, fixture());
+}
+
+func testAPossiblePedigreeIsNeverCalledImpossible() {
+    def message as string init "";
+    try {
+        likelihoodOutOfReach();
+    } catch (e) {
+        testing.assertEqual($e.kind, "pedigree");
+        $message = $e.message;
+    }
+    testing.assertTrue(strings.contains($message, "above zero"));
 }
 
 func testLog10PedigreeLrRefusesAnExclusion() {

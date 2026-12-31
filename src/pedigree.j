@@ -36,6 +36,7 @@
 use math;
 use maps;
 use lists;
+use convert;
 
 import "./forensicgenetics.j" as forensics;
 
@@ -656,14 +657,16 @@ export func isSimple(ped as Pedigree) as bool {
 # Allele indices run over the alleles actually observed at this locus, plus -
 # when their frequencies leave room - one final lumped class standing for
 # every allele nobody showed. `observed[i]` is member i's genotype index, or -1
-# when untyped.
+# when untyped. With `flat` set the peeling answers only whether the likelihood
+# is above zero (see `rescaled`).
 def struct Frame {
     alleleFreq as list of float,
     nAlleles as int,
     pairIdx as list of list of int,
     gi as list of int,
     gj as list of int,
-    observed as list of int
+    observed as list of int,
+    flat as bool
 };
 
 # SUM_TOLERANCE absorbs the rounding of a floored-frequency sum: a table whose
@@ -751,7 +754,8 @@ func buildFrame(
         pairIdx: pairTable(len($freq)),
         gi: $gi,
         gj: $gj,
-        observed: $observed
+        observed: $observed,
+        flat: false
     };
 }
 
@@ -780,6 +784,97 @@ func genotypeIndex(nAlleles as int, a as int, b as int) {
     return $lo * $nAlleles - ($lo * ($lo - 1)) // 2 + ($hi - $lo);
 }
 
+# --- scaling ----------------------------------------------------------------
+
+# A likelihood is a product over every member, so a few hundred typed members
+# take it below the float range. The peeling therefore carries a power of two
+# beside its numbers: a vector whose largest entry falls below SCALE_FLOOR
+# (2^-64) is multiplied by SCALE_STEP (2^64), and the steps are counted. Powers
+# of two lose no digit, so a likelihood inside the float range is the same
+# number with and without the scaling.
+def const SCALE_BITS as int init 64;
+def const SCALE_STEP as float init 18446744073709551616.0;
+def const SCALE_FLOOR as float init 1.0 / SCALE_STEP;
+
+# MIN_NORMAL is the smallest float with full precision.
+def const MIN_NORMAL as float init 2.2250738585072014e-308;
+
+# Vector is a list of numbers, each standing for v * SCALE_STEP^-steps.
+def struct Vector {
+    v as list of float,
+    steps as int
+};
+
+# Scaled is one number m * SCALE_STEP^-steps. `lost` marks a zero that came
+# from numbers too far apart for one vector, not from an impossible pedigree.
+def struct Scaled {
+    m as float,
+    steps as int,
+    lost as bool
+};
+
+# rescaled brings the largest entry of a vector back to SCALE_FLOOR or above;
+# a vector of zeros stays. In a `flat` frame every non-zero entry becomes 1
+# instead: nothing can then underflow, and the result is above zero exactly
+# when the pedigree is possible.
+func rescaled(v as list of float, steps as int, flat as bool) {
+    if ($flat) {
+        def ones as list of float init [];
+        for (def x in $v) {
+            if ($x > 0.0) {
+                $ones[] = 1.0;
+            } else {
+                $ones[] = 0.0;
+            }
+        }
+        return Vector{v: $ones, steps: 0};
+    }
+    def top as float init 0.0;
+    for (def x in $v) {
+        if ($x >= SCALE_FLOOR) {
+            return Vector{v: $v, steps: $steps};
+        }
+        if ($x > $top) {
+            $top = $x;
+        }
+    }
+    if ($top <= 0.0) {
+        return Vector{v: $v, steps: $steps};
+    }
+    def factor as float init 1.0;
+    def n as int init $steps;
+    while ($top * $factor < SCALE_FLOOR) {
+        $factor = $factor * SCALE_STEP;
+        $n = $n + 1;
+    }
+    def out as list of float init [];
+    for (def x in $v) {
+        $out[] = $x * $factor;
+    }
+    return Vector{v: $out, steps: $n};
+}
+
+# plain is a Scaled as a float, 0 below the float range.
+func plain(s as Scaled) {
+    def out as float init $s.m;
+    for (def i in 0..$s.steps) {
+        $out = $out / SCALE_STEP;
+        if ($out <= 0.0) {
+            return 0.0;
+        }
+    }
+    return $out;
+}
+
+# log10Of is the base-10 logarithm of a Scaled above 0.
+func log10Of(s as Scaled) {
+    def x as float init plain($s);
+    if ($x >= MIN_NORMAL) {
+        return math.log10($x);
+    }
+    return math.log10($s.m) - convert.toFloat($s.steps * SCALE_BITS) * math.log10(2.0);
+}
+
 # --- the peeling ------------------------------------------------------------
 
 # founderProbability is the Hardy-Weinberg prior for a founder's genotype.
@@ -803,8 +898,11 @@ func founderProbability(frame as Frame, g as int) {
 # Messages holds the peeling's message vectors, indexed by node. It is a struct
 # because a struct parameter that is only read is borrowed, while a bare list
 # argument is deep-copied on every call - which made peeling quadratic.
+# `steps` sums the scale steps of every message: each message enters the
+# likelihood exactly once, so one count serves all of them.
 def struct Messages {
-    v as list of list of float
+    v as list of list of float,
+    steps as int
 };
 
 # peel is the likelihood at one locus: the product over components of the sum
@@ -814,34 +912,54 @@ def struct Messages {
 # root, its whole component's vector), each computed exactly once.
 func peel(shape as Shape, frame as Frame) {
     def n as int init len($shape.ids);
-    def msgs as Messages init Messages{v: []};
+    def msgs as Messages init Messages{v: [], steps: 0};
     for (def k in 0..len($shape.order)) {
         $msgs.v[] = [];
     }
     def k as int init len($shape.order) - 1;
     while ($k >= 0) {
         def node as int init $shape.order[$k];
+        def message as Vector init Vector{v: [], steps: 0};
         if ($node < $n) {
-            $msgs.v[$node] = messageToFamily($shape, $frame, $msgs, $node);
+            $message = messageToFamily($shape, $frame, $msgs, $node);
         } else {
-            $msgs.v[$node] = messageToIndividual(
-                $shape,
-                $frame,
-                $msgs,
-                $node - $n,
-                $shape.up[$node]);
+            $message = messageToIndividual($shape, $frame, $msgs, $node - $n, $shape.up[$node]);
         }
+        $msgs.v[$node] = $message.v;
+        $msgs.steps = $msgs.steps + $message.steps;
         $k = $k - 1;
     }
-    def out as float init 1.0;
+    def out as Vector init Vector{v: [1.0], steps: $msgs.steps};
     for (def root in $shape.roots) {
         def total as float init 0.0;
         for (def g in 0..len($frame.gi)) {
             $total = $total + $msgs.v[$root][$g];
         }
-        $out = $out * $total;
+        $out = rescaled([$out.v[0] * $total], $out.steps, $frame.flat);
+    }
+    return Scaled{m: $out.v[0], steps: $out.steps, lost: false};
+}
+
+# scaledLikelihood peels, and when that gives zero peels once more flat to
+# tell an impossible pedigree from one whose terms lie too far apart: within
+# one vector, a term more than about 1e-300 below the largest is dropped, and
+# a later observation can rule out everything but that term.
+func scaledLikelihood(shape as Shape, frame as Frame) {
+    def out as Scaled init peel($shape, $frame);
+    if ($out.m <= 0.0) {
+        def flat as Frame init $frame;
+        $flat.flat = true;
+        $out = Scaled{m: 0.0, steps: 0, lost: peel($shape, $flat).m > 0.0};
     }
     return $out;
+}
+
+# refuseLost throws for a likelihood that is above zero but was lost.
+func refuseLost(s as Scaled, name as string, locus as string) {
+    if ($s.lost) {
+        fail("the likelihood of pedigree '" + $name + "' at locus '" + $locus + "' is above" +
+            " zero, but its terms lie too far apart for the float range to compute it");
+    }
 }
 
 # messageToFamily summarises everything hanging off member `i` other than its
@@ -851,6 +969,7 @@ func messageToFamily(shape as Shape, frame as Frame, msgs as Messages, i as int)
     def n as int init len($shape.ids);
     def obs as int init $frame.observed[$i];
     def out as list of float init [];
+    def steps as int init 0;
     for (def g in 0..len($frame.gi)) {
         def v as float init 1.0;
         if ($obs >= 0 and $obs != $g) {
@@ -867,9 +986,12 @@ func messageToFamily(shape as Shape, frame as Frame, msgs as Messages, i as int)
             for (def g in 0..len($out)) {
                 $out[$g] = $out[$g] * $msgs.v[$node][$g];
             }
+            def next as Vector init rescaled($out, $steps, $frame.flat);
+            $out = $next.v;
+            $steps = $next.steps;
         }
     }
-    return $out;
+    return rescaled($out, $steps, $frame.flat);
 }
 
 # messageToIndividual summarises family `fam` - its other members and
@@ -901,7 +1023,8 @@ func messageToIndividual(
 # G^2). The per-child factor is a sum over the four genotypes a child of
 # (gf, gm) can carry - one allele from each parent, a quarter each - which is
 # the transmission probability written from the parents' side, and is exact.
-# The children's messages are read in place from `msgs`.
+# The children's messages are read in place from `msgs`. The matrix is rescaled
+# after each child, all cells alike.
 func childWeights(
     shape as Shape,
     frame as Frame,
@@ -915,6 +1038,7 @@ func childWeights(
     for (def k in 0..(len($rows) * $nc)) {
         $prod[] = 1.0;
     }
+    def steps as int init 0;
     for (def c in $shape.children[$fam]) {
         if ($c != $exclude) {
             for (def r in 0..len($rows)) {
@@ -931,9 +1055,12 @@ func childWeights(
                     $prod[$cell] = $prod[$cell] * 0.25 * $share;
                 }
             }
+            def next as Vector init rescaled($prod, $steps, $frame.flat);
+            $prod = $next.v;
+            $steps = $next.steps;
         }
     }
-    return $prod;
+    return Vector{v: $prod, steps: $steps};
 }
 
 # support lists the genotypes at which node `node`'s message is non-zero, in
@@ -964,16 +1091,16 @@ func messageToParent(shape as Shape, frame as Frame, msgs as Messages, fam as in
     }
     def cols as list of int init support($msgs, $spouse);
     def nc as int init len($cols);
-    def prod as list of float init childWeights($shape, $frame, $msgs, $fam, -1, $all, $cols);
+    def prod as Vector init childWeights($shape, $frame, $msgs, $fam, -1, $all, $cols);
     def out as list of float init [];
     for (def g in 0..len($frame.gi)) {
         def total as float init 0.0;
         for (def k in 0..$nc) {
-            $total = $total + $msgs.v[$spouse][$cols[$k]] * $prod[$g * $nc + $k];
+            $total = $total + $msgs.v[$spouse][$cols[$k]] * $prod.v[$g * $nc + $k];
         }
         $out[] = $total;
     }
-    return $out;
+    return rescaled($out, $prod.steps, $frame.flat);
 }
 
 # messageToChild: sum over both parents' genotypes, weighting each pair by the
@@ -987,7 +1114,7 @@ func messageToChild(shape as Shape, frame as Frame, msgs as Messages, fam as int
     def rows as list of int init support($msgs, $a);
     def cols as list of int init support($msgs, $b);
     def nc as int init len($cols);
-    def prod as list of float init childWeights($shape, $frame, $msgs, $fam, $target, $rows, $cols);
+    def prod as Vector init childWeights($shape, $frame, $msgs, $fam, $target, $rows, $cols);
     def out as list of float init [];
     for (def g in 0..len($frame.gi)) {
         $out[] = 0.0;
@@ -999,7 +1126,7 @@ func messageToChild(shape as Shape, frame as Frame, msgs as Messages, fam as int
         def fb as int init $frame.gj[$gf];
         for (def k in 0..$nc) {
             def gm as int init $cols[$k];
-            def w as float init $wFather * $msgs.v[$b][$gm] * $prod[$r * $nc + $k];
+            def w as float init $wFather * $msgs.v[$b][$gm] * $prod.v[$r * $nc + $k];
             if ($w > 0.0) {
                 def share as float init 0.25 * $w;
                 def ma as int init $frame.gi[$gm];
@@ -1015,7 +1142,7 @@ func messageToChild(shape as Shape, frame as Frame, msgs as Messages, fam as int
             }
         }
     }
-    return $out;
+    return rescaled($out, $prod.steps, $frame.flat);
 }
 
 /**
@@ -1024,7 +1151,9 @@ func messageToChild(shape as Shape, frame as Frame, msgs as Messages, fam as int
  *
  * Members absent from `genotypes` are untyped; ids that are not members are
  * ignored. A pedigree in several unconnected parts is the product of their
- * likelihoods.
+ * likelihoods. With a few hundred typed members the likelihood falls below
+ * the float range and comes back as 0; the `log10` functions and `pedigreeLR`
+ * work there.
  * @param ped {Pedigree} the pedigree
  * @param genotypes {map of string to Genotype} member id -> observed genotype
  *   at this locus
@@ -1032,11 +1161,11 @@ func messageToChild(shape as Shape, frame as Frame, msgs as Messages, fam as int
  * @param locus {string} the locus name
  * @return {float} the likelihood at this locus
  * @throws {Error} kind "pedigree" if the pedigree is malformed, looped or
- *   empty, a member's genotype is at another locus, the typed members show
- *   more than `MAX_PEDIGREE_ALLELES` alleles, or the observed alleles' floored
- *   frequencies sum past 1; kind "forensicgenetics" if a member is typed and
- *   the database does not cover the locus (with nobody typed the likelihood
- *   is 1)
+ *   empty, a member's genotype is at another locus, or the observed alleles'
+ *   floored frequencies sum past 1; kind "limit" if the typed members show
+ *   more than `MAX_PEDIGREE_ALLELES` alleles; kind "forensicgenetics" if a
+ *   member is typed and the database does not cover the locus (with nobody
+ *   typed the likelihood is 1)
  */
 export func locusLikelihood(
     ped as Pedigree,
@@ -1053,17 +1182,17 @@ export func locusLikelihood(
                 "' but the likelihood was asked for at '" + $locus + "'");
         }
     }
-    return peel($shape, buildFrame($shape, $db, $locus, $genotypes));
+    return plain(likelihoodAt($shape, $genotypes, $db, $locus));
 }
 
-# likelihoodAt is `locusLikelihood` for a pedigree already validated into
-# `shape`, with genotypes from `genotypesAt` (all at `locus`).
+# likelihoodAt is `locusLikelihood`, scaled, for a pedigree already validated
+# into `shape`, with every genotype at `locus`.
 func likelihoodAt(
     shape as Shape,
     genotypes as map of string to forensics.Genotype,
     db as forensics.FrequencyDb,
     locus as string) {
-    return peel($shape, buildFrame($shape, $db, $locus, $genotypes));
+    return scaledLikelihood($shape, buildFrame($shape, $db, $locus, $genotypes));
 }
 
 # --- across a panel ---------------------------------------------------------
@@ -1155,7 +1284,8 @@ export func pedigreeLikelihood(
     def shape as Shape init shapeOf($ped);
     def out as float init 1.0;
     for (def locus in $loci) {
-        $out = $out * likelihoodAt($shape, genotypesAt($ped, $profiles, $locus), $db, $locus);
+        $out = $out *
+            plain(likelihoodAt($shape, genotypesAt($ped, $profiles, $locus), $db, $locus));
     }
     return $out;
 }
@@ -1176,14 +1306,16 @@ func panelLoci(
 }
 
 /**
- * The base-10 logarithm of `pedigreeLikelihood`, summed per locus so it does
- * not underflow.
+ * The base-10 logarithm of `pedigreeLikelihood`, summed per locus. It stays
+ * finite where a locus's likelihood, or their product, is below the float
+ * range.
  * @param ped {Pedigree} the pedigree
  * @param profiles {map of string to Profile} member id -> that member's profile
  * @param db {FrequencyDb} the reference frequencies
  * @return {float} log10 of the likelihood
- * @throws {Error} kind "pedigree" as for `pedigreeLikelihood`, or if a locus
- *   has likelihood zero (the pedigree is impossible, and has no logarithm)
+ * @throws {Error} kinds as for `pedigreeLikelihood`, or kind "pedigree" if a
+ *   locus has likelihood zero (the pedigree is impossible, and has no
+ *   logarithm) or one whose terms lie too far apart to compute
  */
 export func log10PedigreeLikelihood(
     ped as Pedigree,
@@ -1193,12 +1325,17 @@ export func log10PedigreeLikelihood(
     def shape as Shape init shapeOf($ped);
     def out as float init 0.0;
     for (def locus in $loci) {
-        def l as float init likelihoodAt($shape, genotypesAt($ped, $profiles, $locus), $db, $locus);
-        if ($l <= 0.0) {
+        def l as Scaled init likelihoodAt(
+            $shape,
+            genotypesAt($ped, $profiles, $locus),
+            $db,
+            $locus);
+        refuseLost($l, $ped.name, $locus);
+        if ($l.m <= 0.0) {
             fail("pedigree '" + $ped.name + "' has likelihood zero at locus '" + $locus +
                 "', so it has no logarithm");
         }
-        $out = $out + math.log10($l);
+        $out = $out + log10Of($l);
     }
     return $out;
 }
@@ -1210,8 +1347,8 @@ def const FLOAT_MAX as float init 1.7976931348623157e308;
 # LocusPair is one locus's likelihood under each hypothesis.
 def struct LocusPair {
     locus as string,
-    over as float,
-    under as float
+    over as Scaled,
+    under as Scaled
 };
 
 # ratioLoci validates both pedigrees once and returns, per usable locus, the
@@ -1237,23 +1374,41 @@ func ratioLoci(
     def shapeA as Shape init shapeOf($numerator);
     def out as list of LocusPair init [];
     for (def locus in $loci) {
-        def under as float init likelihoodAt(
+        def under as Scaled init likelihoodAt(
             $shapeB,
             genotypesAt($denominator, $profiles, $locus),
             $db,
             $locus);
-        if ($under <= 0.0) {
+        refuseLost($under, $denominator.name, $locus);
+        if ($under.m <= 0.0) {
             fail("pedigree '" + $denominator.name + "' has likelihood zero at locus '" + $locus +
                 "', so no ratio is defined there");
         }
-        def over as float init likelihoodAt(
+        def over as Scaled init likelihoodAt(
             $shapeA,
             genotypesAt($numerator, $profiles, $locus),
             $db,
             $locus);
+        refuseLost($over, $numerator.name, $locus);
         $out[] = LocusPair{locus: $locus, over: $over, under: $under};
     }
     return $out;
+}
+
+# locusRatio is over / under as a float, 0 below the float range, or -1 past
+# it. The two scales differ by whole powers of two, so the digits are those of
+# the plain quotient.
+func locusRatio(pair as LocusPair) {
+    def out as float init $pair.over.m / $pair.under.m;
+    def steps as int init $pair.over.steps - $pair.under.steps;
+    while ($steps < 0) {
+        if ($out > FLOAT_MAX / SCALE_STEP) {
+            return -1.0;
+        }
+        $out = $out * SCALE_STEP;
+        $steps = $steps + 1;
+    }
+    return plain(Scaled{m: $out, steps: $steps, lost: false});
 }
 
 /**
@@ -1272,8 +1427,10 @@ func ratioLoci(
  * @return {float} the likelihood ratio
  * @throws {Error} kind "pedigree" if the two pedigrees type different members,
  *   if a typed member carries a locus the database does not cover, if no
- *   locus is usable, if the denominator has likelihood zero, if either
- *   pedigree is malformed or looped, or if the ratio exceeds the float range
+ *   locus is usable, if the denominator has likelihood zero, if a likelihood's
+ *   terms lie too far apart to compute it, if either pedigree is malformed or
+ *   looped, or if the ratio exceeds the float range; kinds "pedigree" and
+ *   "limit" as `locusLikelihood` at any locus
  */
 export func pedigreeLR(
     numerator as Pedigree,
@@ -1282,16 +1439,15 @@ export func pedigreeLR(
     db as forensics.FrequencyDb) as float {
     def out as float init 1.0;
     for (def pair in ratioLoci($numerator, $denominator, $profiles, $db)) {
-        # Neither the quotient nor the product may leave the float range: an
-        # under-1 divisor bounds the first check's product, an over-1
-        # accumulator the second's quotient, so both checks are finite.
-        if (($pair.under < 1.0 and $pair.over > FLOAT_MAX * $pair.under) or
-            ($out > 1.0 and $pair.over / $pair.under > FLOAT_MAX / $out)) {
+        # Neither the quotient nor the product may leave the float range; an
+        # over-1 accumulator keeps the check's own quotient finite.
+        def ratio as float init locusRatio($pair);
+        if ($ratio < 0.0 or ($out > 1.0 and $ratio > FLOAT_MAX / $out)) {
             fail("the likelihood ratio of pedigrees '" + $numerator.name + "' and '" +
                 $denominator.name + "' exceeds the float range (above 1.8e308); use" +
                 " log10PedigreeLR");
         }
-        $out = $out * ($pair.over / $pair.under);
+        $out = $out * $ratio;
     }
     return $out;
 }
@@ -1304,8 +1460,9 @@ export func pedigreeLR(
  * @param profiles {map of string to Profile} member id -> that member's profile
  * @param db {FrequencyDb} the reference frequencies
  * @return {float} log10 of the likelihood ratio
- * @throws {Error} kind "pedigree" as for `pedigreeLR`, or if the numerator has
- *   likelihood zero at a locus (the ratio is 0, which has no logarithm)
+ * @throws {Error} kinds as for `pedigreeLR`, or kind "pedigree" if the
+ *   numerator has likelihood zero at a locus (the ratio is 0, which has no
+ *   logarithm)
  */
 export func log10PedigreeLR(
     numerator as Pedigree,
@@ -1314,11 +1471,11 @@ export func log10PedigreeLR(
     db as forensics.FrequencyDb) as float {
     def out as float init 0.0;
     for (def pair in ratioLoci($numerator, $denominator, $profiles, $db)) {
-        if ($pair.over <= 0.0) {
+        if ($pair.over.m <= 0.0) {
             fail("pedigree '" + $numerator.name + "' has likelihood zero at locus '" + $pair.locus +
                 "', so the ratio is 0 and has no logarithm");
         }
-        $out = $out + (math.log10($pair.over) - math.log10($pair.under));
+        $out = $out + (log10Of($pair.over) - log10Of($pair.under));
     }
     return $out;
 }
