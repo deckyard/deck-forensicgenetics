@@ -1,6 +1,6 @@
 [package]
 name = "@deckyard/forensicgenetics"
-version = "0.9.0"
+version = "0.10.0"
 description = "Forensic and statistical genetics: STR match probabilities, kinship and paternity likelihood ratios, general-pedigree peeling, and mtDNA / Y-STR lineage markers with EMPOP's EMP files."
 license = "LGPL-3.0-only"
 authors = ["mplx <mplx@jennifer-lang.dev>"]
